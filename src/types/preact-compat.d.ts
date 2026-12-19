@@ -16,7 +16,7 @@ declare module 'react' {
   // these names off `React.SVGProps`, and picking a key the interface does not
   // declare yields a *required* prop rather than an optional one. This has to
   // stay an `interface` so that it merges into compat's own declaration.
-  // biome-ignore lint/style/useConsistentTypeDefinitions: declaration merging
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- declaration merging
   interface SVGProps<T extends EventTarget> {
     autoReverse?: number | string;
     color?: string;

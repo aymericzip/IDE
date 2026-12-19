@@ -149,7 +149,7 @@ export const Explorer = ({
         </div>
       </div>
       {error ? (
-        <div className="flex items-center gap-2 border-border border-b bg-amber-500/10 px-3 py-2 text-amber-500 text-xs">
+        <div className="flex items-center gap-2 border-b border-border bg-amber-500/10 px-3 py-2 text-xs text-amber-500">
           <AlertTriangle className="size-3.5 shrink-0" />
           {error}
           <button

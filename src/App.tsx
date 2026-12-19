@@ -14,8 +14,8 @@ const NoRepo = () => {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
       <AlertTriangle className="size-8 text-amber-500" />
-      <p className="font-medium text-sm">No repository specified</p>
-      <p className="text-muted-foreground text-xs">
+      <p className="text-sm font-medium">No repository specified</p>
+      <p className="text-xs text-muted-foreground">
         Open <code className="rounded bg-muted px-1">/owner/repo</code> (e.g.{' '}
         <code className="rounded bg-muted px-1">/facebook/react</code>
         ), or use legacy{' '}
@@ -121,8 +121,8 @@ const IdeApp = () => {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
         <AlertTriangle className="size-8 text-amber-500" />
-        <p className="font-medium text-destructive text-sm">{loadError}</p>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-sm font-medium text-destructive">{loadError}</p>
+        <p className="text-xs text-muted-foreground">
           Check <code className="rounded bg-muted px-1">/owner/repo</code> or
           legacy <code className="rounded bg-muted px-1">?repo=</code> /{' '}
           <code className="rounded bg-muted px-1">?url=</code>

@@ -44,6 +44,7 @@ export const IconSvg = ({
   ...props
 }: ComponentProps<'span'> & { iconName: string }) => {
   const svg = useIconSvg(iconName);
+  // oxlint-disable-next-line react/no-danger -- SVG from the bundled material-icon-theme set
   return <span dangerouslySetInnerHTML={{ __html: svg }} {...props} />;
 };
 

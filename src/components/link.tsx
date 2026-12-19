@@ -90,10 +90,10 @@ export const linkVariants = cva(
           'h-auto justify-start border-inherit bg-current/0 px-1',
 
         [LinkVariant.BUTTON]:
-          'relative inline-flex min-h-8 cursor-pointer flex-row items-center justify-center gap-2 rounded-full bg-current px-6 text-center font-medium text-sm text-text ring-0 *:text-text-opposite hover:bg-current/90 hover:ring-5 aria-selected:ring-5 aria-[current]:ring-5 max-md:py-2',
+          'relative inline-flex min-h-8 cursor-pointer flex-row items-center justify-center gap-2 rounded-full bg-current px-6 text-center text-sm font-medium text-text ring-0 *:text-text-opposite hover:bg-current/90 hover:ring-5 aria-selected:ring-5 aria-[current]:ring-5 max-md:py-2',
 
         [LinkVariant.BUTTON_OUTLINED]:
-          'relative inline-flex min-h-8 cursor-pointer flex-row items-center justify-center gap-2 rounded-full border-[1.3px] border-current px-6 text-center font-medium text-sm text-text ring-0 *:text-text hover:bg-current/20 hover:ring-5 aria-selected:ring-5 aria-[current]:ring-5 max-md:py-2',
+          'relative inline-flex min-h-8 cursor-pointer flex-row items-center justify-center gap-2 rounded-full border-[1.3px] border-current px-6 text-center text-sm font-medium text-text ring-0 *:text-text hover:bg-current/20 hover:ring-5 aria-selected:ring-5 aria-[current]:ring-5 max-md:py-2',
 
         [LinkVariant.HOVERABLE]:
           'rounded-lg border-none bg-current/0 transition *:text-current! hover:bg-current/10 aria-[current]:bg-current/5',
@@ -328,7 +328,7 @@ export const Link: FC<LinkProps> = (props) => {
   return (
     // `href` reaches the anchor through `otherProps`: preact 11 pairs `href`
     // with `role` in a union, and re-passing it on its own breaks that pairing.
-    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the anchor does get an `href`, via the spread
+    // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- the anchor does get an `href`, via the spread
     <a
       {...otherProps}
       aria-label={label}

@@ -42,7 +42,7 @@ export const QuickOpenDialog = ({
               placeholder="Search files..."
             />
           </div>
-          <Cmdk.List className="max-h-[300px] overflow-y-auto overflow-x-hidden">
+          <Cmdk.List className="max-h-[300px] overflow-x-hidden overflow-y-auto">
             <Cmdk.Empty className="py-6 text-center text-xs">
               No files found
             </Cmdk.Empty>
@@ -53,7 +53,7 @@ export const QuickOpenDialog = ({
 
               return (
                 <Cmdk.Item
-                  className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-xs outline-hidden data-[disabled=true]:pointer-events-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+                  className="relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-xs outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
                   key={file.id}
                   onSelect={() => {
                     log(`Quick open: ${file.name}`);
@@ -65,7 +65,7 @@ export const QuickOpenDialog = ({
                   <FileIcon className={ICON_CLASS} name={file.name} />
                   <span className="shrink-0 truncate">{file.name}</span>
                   {parentPath ? (
-                    <span className="min-w-0 truncate text-muted-foreground text-xs">
+                    <span className="min-w-0 truncate text-xs text-muted-foreground">
                       {parentPath}
                     </span>
                   ) : null}

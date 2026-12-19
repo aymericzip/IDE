@@ -115,15 +115,15 @@ export const buttonVariants = cva(
       },
       color: {
         [ButtonColor.PRIMARY]:
-          'hover-primary-500/20 text-primary ring-primary-500/20 *:text-text-light',
+          'hover-primary-500/20 ring-primary-500/20 text-primary *:text-text-light',
         [ButtonColor.SECONDARY]:
-          'hover-secondary-500/20 text-secondary ring-secondary-500/20 *:text-text-light',
+          'hover-secondary-500/20 ring-secondary-500/20 text-secondary *:text-text-light',
         [ButtonColor.DESTRUCTIVE]:
-          'hover-destructive-500/20 text-destructive ring-destructive-500/20 *:text-text-light',
+          'hover-destructive-500/20 ring-destructive-500/20 text-destructive *:text-text-light',
         [ButtonColor.NEUTRAL]:
           'text-neutral ring-neutral-500/5 *:text-text-light',
         [ButtonColor.CARD]:
-          'hover-card-500/20 text-card ring-card-500/20 *:text-text-light',
+          'hover-card-500/20 ring-card-500/20 text-card *:text-text-light',
         [ButtonColor.LIGHT]:
           'hover-white-500/20 text-white ring-white/20 *:text-text-light',
         [ButtonColor.DARK]:
@@ -200,7 +200,7 @@ export const buttonVariants = cva(
         [ButtonVariant.INPUT]: [
           // base styles
           'text-text',
-          'w-full select-text resize-none rounded-2xl text-base shadow-none outline-none supports-[corner-shape:squircle]:rounded-4xl',
+          'w-full resize-none rounded-2xl text-base shadow-none outline-none select-text supports-[corner-shape:squircle]:rounded-4xl',
           'transition-shadow duration-100 md:text-sm',
           'ring-0', // base ring
           'disabled:opacity-50',

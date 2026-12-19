@@ -1,16 +1,16 @@
-@import "tailwindcss";
-@import "tw-animate-css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
 @source "./**/*.{ts,tsx}";
 
 /* Geist is self-hosted (public/fonts) so the first paint does not wait on a
    stylesheet round trip to fonts.googleapis.com. */
 @font-face {
-  font-family: "Geist";
+  font-family: 'Geist';
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url("/fonts/geist-variable.woff2") format("woff2");
+  src: url('/fonts/geist-variable.woff2') format('woff2');
 }
 
 @custom-variant light (:where([data-theme="light"], [data-theme="light"] *) &);
@@ -82,7 +82,7 @@
 }
 
 :root,
-[data-theme="light"] {
+[data-theme='light'] {
   color-scheme: light;
 
   --background: oklch(1 0 0);
@@ -132,7 +132,7 @@
   --radius: 0.625rem;
 }
 
-[data-theme="dark"] {
+[data-theme='dark'] {
   color-scheme: dark;
 
   --background: oklch(0.145 0 0);

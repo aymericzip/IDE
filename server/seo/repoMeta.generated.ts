@@ -9,7 +9,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "AdonisJS i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in AdonisJS: detect the locale per request with middleware, translate API responses and views, and keep content typed.",
     "docUrl": "https://intlayer.org/doc/environment/adonisjs",
-    "updatedAt": "2026-10-04"
+    "updatedAt": "2026-12-09"
   },
   "aymericzip/intlayer-analog-template": {
     "title": "Analog i18n example: intlayer-analog-template source code",
@@ -17,7 +17,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Analog i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Analog: typed per-component content, locale detection and switching, and localized routes for Angular with Vite.",
     "docUrl": "https://intlayer.org/doc/environment/analog",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-09"
   },
   "aymericzip/intlayer-angular-19-template": {
     "title": "Angular 19 i18n example: intlayer-angular-19-template source code",
@@ -25,7 +25,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Angular 19 i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Angular 19 with the Angular CLI: typed content next to components, runtime locale switching and localized routing.",
     "docUrl": "https://intlayer.org/doc/environment/angular/19",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-angular-22-template": {
     "title": "Angular 22 i18n example: intlayer-angular-22-template source code",
@@ -33,7 +33,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Angular 22 i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Angular 22 with Vite: typed content next to components, runtime locale switching without one build per language, and SEO.",
     "docUrl": "https://intlayer.org/doc/environment/angular",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-astro-template": {
     "title": "Astro i18n example: intlayer-astro-template source code",
@@ -41,7 +41,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Astro i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Astro: localized routes, translated .astro pages and islands, hreflang tags and a multilingual sitemap.",
     "docUrl": "https://intlayer.org/doc/environment/astro",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-elysia-template": {
     "title": "Elysia i18n example: intlayer-elysia-template source code",
@@ -49,7 +49,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Elysia i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Elysia: detect the locale per request with the plugin, translate API responses and keep content typed on Bun.",
     "docUrl": "https://intlayer.org/doc/environment/elysia",
-    "updatedAt": "2026-10-04"
+    "updatedAt": "2026-12-09"
   },
   "aymericzip/intlayer-express-template": {
     "title": "Express i18n example: intlayer-express-template source code",
@@ -57,7 +57,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Express i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Express: detect the locale per request with middleware, translate API responses and error messages, typed end to end.",
     "docUrl": "https://intlayer.org/doc/environment/express",
-    "updatedAt": "2026-10-04"
+    "updatedAt": "2026-12-09"
   },
   "aymericzip/intlayer-fastify-template": {
     "title": "Fastify i18n example: intlayer-fastify-template source code",
@@ -65,7 +65,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Fastify i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Fastify: detect the locale per request with the plugin, translate API responses and error messages, typed end to end.",
     "docUrl": "https://intlayer.org/doc/environment/fastify",
-    "updatedAt": "2026-10-04"
+    "updatedAt": "2026-12-09"
   },
   "aymericzip/intlayer-hono-template": {
     "title": "Hono i18n example: intlayer-hono-template source code",
@@ -73,7 +73,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Hono i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Hono: detect the locale per request with middleware, translate API responses and run on Node, Bun or edge runtimes.",
     "docUrl": "https://intlayer.org/doc/environment/hono",
-    "updatedAt": "2026-10-04"
+    "updatedAt": "2026-12-09"
   },
   "aymericzip/intlayer-htmx-template": {
     "title": "htmx i18n example: intlayer-htmx-template source code",
@@ -89,7 +89,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Lynx + React i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in a Lynx and React mobile app: typed per-component content, device locale detection and a locale switcher.",
     "docUrl": "https://intlayer.org/doc/environment/lynx-and-react",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-09"
   },
   "aymericzip/intlayer-next-14-template": {
     "title": "Next.js 14 i18n example: intlayer-next-14-template source code",
@@ -97,7 +97,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Next.js 14 i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Next.js 14 App Router: locale routing middleware, Server and Client Components, and localized metadata and sitemap.",
     "docUrl": "https://intlayer.org/doc/environment/nextjs/14",
-    "updatedAt": "2026-10-08"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-next-15-template": {
     "title": "Next.js 15 i18n example: intlayer-next-15-template source code",
@@ -105,7 +105,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Next.js 15 i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Next.js 15 App Router: locale routing middleware, async params, Server and Client Components, localized metadata and sitemap.",
     "docUrl": "https://intlayer.org/doc/environment/nextjs/15",
-    "updatedAt": "2026-10-08"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-next-16-no-locale-path-template": {
     "title": "Next.js 16 i18n example: intlayer-next-16-no-locale-path-template",
@@ -113,7 +113,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Next.js 16 i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Next.js 16 App Router: locale routing with the proxy, Server and Client Components, localized metadata, sitemap and static pages.",
     "docUrl": "https://intlayer.org/doc/environment/nextjs",
-    "updatedAt": "2026-11-18"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-next-16-template": {
     "title": "Next.js 16 i18n example: intlayer-next-16-template source code",
@@ -121,7 +121,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Next.js 16 i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Next.js 16 App Router: locale routing with the proxy, Server and Client Components, localized metadata, sitemap and static pages.",
     "docUrl": "https://intlayer.org/doc/environment/nextjs",
-    "updatedAt": "2026-11-18"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-nuxt-4-template": {
     "title": "Nuxt i18n example: intlayer-nuxt-4-template source code",
@@ -129,7 +129,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Nuxt i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Nuxt: typed per-component content, locale routing and detection, localized SEO meta and a multilingual sitemap.",
     "docUrl": "https://intlayer.org/doc/environment/nuxt-and-vue",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-react-cra-template": {
     "title": "Create React App i18n example: intlayer-react-cra-template source code",
@@ -137,7 +137,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Create React App i18n: Complete Translation Guide",
     "docDescription": "Set up Intlayer in a Create React App project: typed content next to components, a locale switcher and translations loaded per locale.",
     "docUrl": "https://intlayer.org/doc/environment/create-react-app",
-    "updatedAt": "2026-10-08"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-react-native-template": {
     "title": "Expo + React Native i18n example: intlayer-react-native-template",
@@ -145,7 +145,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Expo + React Native i18n: Complete Translation Guide",
     "docDescription": "Set up Intlayer in Expo and React Native: typed per-component content, device locale detection, a locale switcher and Metro bundling.",
     "docUrl": "https://intlayer.org/doc/environment/react-native-and-expo",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-react-router-v7-fs-routes-template": {
     "title": "React Router v7 i18n",
@@ -153,7 +153,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "React Router v7 i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in React Router v7: localized route segments, translated loaders and components, hreflang and a multilingual sitemap.",
     "docUrl": "https://intlayer.org/doc/environment/vite-and-react/react-router-v7",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-react-router-v7-template": {
     "title": "React Router v7 i18n example: intlayer-react-router-v7-template",
@@ -161,7 +161,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "React Router v7 i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in React Router v7: localized route segments, translated loaders and components, hreflang and a multilingual sitemap.",
     "docUrl": "https://intlayer.org/doc/environment/vite-and-react/react-router-v7",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-remix-3-template": {
     "title": "Remix 3 i18n example: intlayer-remix-3-template source code",
@@ -169,7 +169,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Remix 3 i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in Remix 3: locale detection in router middleware, translated route handlers and views, and localized URLs.",
     "docUrl": "https://intlayer.org/doc/environment/remix-3",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-solid-start-template": {
     "title": "Solid Start i18n example: intlayer-solid-start-template source code",
@@ -177,7 +177,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Solid Start i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in SolidStart: server-rendered locale routing, reactive translated content, hreflang and a multilingual sitemap.",
     "docUrl": "https://intlayer.org/doc/environment/solid-start",
-    "updatedAt": "2026-11-18"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-sveltekit-template": {
     "title": "SvelteKit i18n example: intlayer-sveltekit-template source code",
@@ -185,15 +185,15 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "SvelteKit i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in SvelteKit: locale routing with hooks, translated content in load functions and components, hreflang and sitemap.",
     "docUrl": "https://intlayer.org/doc/environment/sveltekit",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-tanstack-start-solid-template": {
-    "title": "TanStack Start + Solid i18n",
-    "description": "TanStack Start + Solid i18n example app, browsable online. Set up Intlayer in TanStack Start with Solid: locale route params, reactive translated content…",
-    "docTitle": "TanStack Start + Solid i18n: Complete Translation Guide",
+    "title": "TanStack Start + Solid (1 & 2) i18n",
+    "description": "TanStack Start + Solid (1 & 2) i18n example app, browsable online. Set up Intlayer in TanStack Start with Solid: locale route params, reactive translated…",
+    "docTitle": "TanStack Start + Solid (1 & 2) i18n: Complete Translation Guide",
     "docDescription": "Set up Intlayer in TanStack Start with Solid: locale route params, reactive translated content, localized head metadata and hreflang.",
     "docUrl": "https://intlayer.org/doc/environment/tanstack-start/solid",
-    "updatedAt": "2026-11-18"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-tanstack-start-template": {
     "title": "TanStack Start i18n example: intlayer-tanstack-start-template",
@@ -201,7 +201,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "TanStack Start i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in TanStack Start: locale route params, SSR-safe translated content, localized head metadata, hreflang and sitemap.",
     "docUrl": "https://intlayer.org/doc/environment/tanstack-start",
-    "updatedAt": "2026-11-17"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-vanilla-template": {
     "title": "Vanilla JS i18n example: intlayer-vanilla-template source code",
@@ -217,7 +217,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Vite + Lit i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in a Vite and Lit app: translated web components with a reactive controller, a locale switcher and typed content.",
     "docUrl": "https://intlayer.org/doc/environment/vite-and-lit",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-vite-preact-template": {
     "title": "Vite + Preact i18n example: intlayer-vite-preact-template source code",
@@ -225,7 +225,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Vite + Preact i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in a Vite and Preact app: typed per-component content, a locale switcher, localized routes and small bundles.",
     "docUrl": "https://intlayer.org/doc/environment/vite-and-preact",
-    "updatedAt": "2026-10-08"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-vite-react-template": {
     "title": "Vite + React i18n example: intlayer-vite-react-template source code",
@@ -233,15 +233,15 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Vite + React i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in a Vite and React app: typed per-component content, a locale switcher, localized routes and per-locale bundles.",
     "docUrl": "https://intlayer.org/doc/environment/vite-and-react",
-    "updatedAt": "2026-10-08"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-vite-solid-template": {
-    "title": "Vite + Solid i18n example: intlayer-vite-solid-template source code",
-    "description": "Vite + Solid i18n example app, browsable online. Set up Intlayer in a Vite and Solid app: reactive translated content, a locale switcher, localized routes and…",
-    "docTitle": "Vite + Solid i18n - Complete guide to translate your app",
+    "title": "Vite + Solid (1 & 2) i18n example: intlayer-vite-solid-template",
+    "description": "Vite + Solid (1 & 2) i18n example app, browsable online. Set up Intlayer in a Vite and Solid app: reactive translated content, a locale switcher, localized…",
+    "docTitle": "Vite + Solid (1 & 2) i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in a Vite and Solid app: reactive translated content, a locale switcher, localized routes and typed dictionaries.",
     "docUrl": "https://intlayer.org/doc/environment/vite-and-solid",
-    "updatedAt": "2026-11-18"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-vite-svelte-template": {
     "title": "Vite + Svelte i18n example: intlayer-vite-svelte-template source code",
@@ -249,7 +249,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Vite + Svelte i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in a Vite and Svelte app: translated content through stores, a locale switcher, localized routes and typed dictionaries.",
     "docUrl": "https://intlayer.org/doc/environment/vite-and-svelte",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-vite-vanilla-template": {
     "title": "Vite + Vanilla JS i18n example: intlayer-vite-vanilla-template",
@@ -257,7 +257,7 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Vite + Vanilla JS i18n: Complete Translation Guide",
     "docDescription": "Set up Intlayer in a Vite app without a framework: translate the DOM, switch locales and keep typed content in .content files.",
     "docUrl": "https://intlayer.org/doc/environment/vite-and-vanilla",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/intlayer-vite-vue-template": {
     "title": "Vite + Vue i18n example: intlayer-vite-vue-template source code",
@@ -265,22 +265,14 @@ export const DOC_REPO_META: Readonly<Record<string, DocRepoMeta>> = {
     "docTitle": "Vite + Vue i18n - Complete guide to translate your app",
     "docDescription": "Set up Intlayer in a Vite and Vue app: typed per-component content with composables, a locale switcher and localized routes.",
     "docUrl": "https://intlayer.org/doc/environment/vite-and-vue",
-    "updatedAt": "2026-09-27"
-  },
-  "aymericzip/next-i18next-template": {
-    "title": "Next.js 16 i18n with next-i18next example: next-i18next-template",
-    "description": "Next.js 16 i18n with next-i18next example app, browsable online. Set up next-i18next and i18next in a Next.js 16 App Router app step by step: namespaces…",
-    "docTitle": "Next.js 16 i18n with next-i18next: App Router Setup Guide",
-    "docDescription": "Set up next-i18next and i18next in a Next.js 16 App Router app step by step: namespaces, locale routing, server and client components, and SEO metadata.",
-    "docUrl": "https://intlayer.org/blog/nextjs-internationalization-using-next-i18next",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-12"
   },
   "aymericzip/next-intl-template": {
-    "title": "Next.js 16 i18n with next-intl example: next-intl-template source code",
-    "description": "Next.js 16 i18n with next-intl example app, browsable online. Set up next-intl in a Next.js 16 App Router app step by step: locale routing, per-page message…",
-    "docTitle": "Next.js 16 i18n with next-intl: App Router Setup Guide",
-    "docDescription": "Set up next-intl in a Next.js 16 App Router app step by step: locale routing, per-page message loading, server and client components, and SEO metadata.",
+    "title": "next-intl in Next.js 16 example: next-intl-template source code",
+    "description": "next-intl in Next.js 16 example app, browsable online. Set up next-intl in Next.js 16 step by step: getRequestConfig, proxy.ts locale routing…",
+    "docTitle": "next-intl in Next.js 16: App Router Setup Guide",
+    "docDescription": "Set up next-intl in Next.js 16 step by step: getRequestConfig, proxy.ts locale routing, NextIntlClientProvider, useTranslations vs getTranslations, SEO.",
     "docUrl": "https://intlayer.org/blog/nextjs-internationalization-using-next-intl",
-    "updatedAt": "2026-09-27"
+    "updatedAt": "2026-12-10"
   }
 };

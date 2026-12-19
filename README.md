@@ -24,7 +24,7 @@ To access private repositories, the IDE requires a GitHub Personal Access Token 
   ```javascript
   window.postMessage(
     { type: "INTLAYER_SET_TOKEN", token: "your_github_token" },
-    "*",
+    "*"
   );
   ```
 

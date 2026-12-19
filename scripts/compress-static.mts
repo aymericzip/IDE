@@ -25,7 +25,10 @@ const compressBrotli = promisify(brotliCompress);
 const compressGzip = promisify(gzip);
 
 /** Build output root — the directory `server.ts` serves from. */
-const DIST_DIRECTORY = join(fileURLToPath(new URL('..', import.meta.url)), 'dist');
+const DIST_DIRECTORY = join(
+  fileURLToPath(new URL('..', import.meta.url)),
+  'dist'
+);
 
 /**
  * Files below this size cost more in request overhead than they save in bytes.

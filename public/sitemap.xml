@@ -2,52 +2,52 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://ide.intlayer.org/</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-adonis-template</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-analog-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-angular-19-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-angular-22-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-astro-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-elysia-template</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-express-template</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-fastify-template</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-hono-template</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -57,77 +57,77 @@
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-lynx-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-next-14-template</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-next-15-template</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-next-16-no-locale-path-template</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-next-16-template</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-nuxt-4-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-react-cra-template</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-react-native-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-react-router-v7-fs-routes-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-react-router-v7-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-remix-3-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-solid-start-template</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-sveltekit-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-tanstack-start-solid-template</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-tanstack-start-template</loc>
-    <lastmod>2026-11-17</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -137,47 +137,42 @@
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-vite-lit-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-vite-preact-template</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-vite-react-template</loc>
-    <lastmod>2026-10-08</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-vite-solid-template</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-vite-svelte-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-vite-vanilla-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/intlayer-vite-vue-template</loc>
-    <lastmod>2026-09-27</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://ide.intlayer.org/aymericzip/next-i18next-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ide.intlayer.org/aymericzip/next-intl-template</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <priority>0.8</priority>
   </url>
 </urlset>

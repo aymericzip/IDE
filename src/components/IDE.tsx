@@ -473,7 +473,7 @@ export const Workspace = forwardRef<WorkspaceRef, WorkspaceProps>(
               content: createElement(
                 'div',
                 {
-                  className: cn(CENTER, 'h-full text-muted-foreground text-xs'),
+                  className: cn(CENTER, 'h-full text-xs text-muted-foreground'),
                 },
                 'Binary file — cannot display'
               ),
@@ -1045,7 +1045,7 @@ export const Workspace = forwardRef<WorkspaceRef, WorkspaceProps>(
     const sidebarContent = mergedTree ? (
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between px-3 py-1.5">
-          <span className="text-muted-foreground text-xs uppercase">
+          <span className="text-xs text-muted-foreground uppercase">
             explorer
           </span>
           <Button
@@ -1153,7 +1153,7 @@ export const Workspace = forwardRef<WorkspaceRef, WorkspaceProps>(
         <Panel
           id="main-content"
           minSize={20}
-          className="flex h-full flex-col border-neutral/20 border-t"
+          className="flex h-full flex-col border-t border-neutral/20"
         >
           <DockviewApiContext value={dockviewApi}>
             <DockviewReact

@@ -8,7 +8,6 @@ import {
 import { cn } from '../../lib/utils';
 import { EMPTY_SET, TreeContext } from '../IDEContext';
 import { compactFolder } from '../utils';
-
 import { TreeFile } from './TreeFile';
 import { TreeFolder } from './TreeFolder';
 
@@ -122,7 +121,7 @@ export const Tree = ({
         ref={navRef}
         {...props}
         className={cn(
-          'select-none overflow-auto text-xs [scrollbar-color:color-mix(in_oklch,var(--color-foreground,var(--foreground))_15%,transparent)_transparent] [scrollbar-width:thin]',
+          '[scrollbar-width:thin] [scrollbar-color:color-mix(in_oklch,var(--color-foreground,var(--foreground))_15%,transparent)_transparent] overflow-auto text-xs select-none',
           props.className
         )}
         onKeyDownCapture={(event) => {

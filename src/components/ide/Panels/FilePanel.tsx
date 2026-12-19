@@ -127,7 +127,7 @@ export const FilePanel = ({
 
   if (!content) {
     return (
-      <div className={cn(CENTER, 'text-muted-foreground text-xs')}>
+      <div className={cn(CENTER, 'text-xs text-muted-foreground')}>
         Empty file
       </div>
     );
@@ -137,7 +137,7 @@ export const FilePanel = ({
 
   return (
     <div className="flex h-full flex-col">
-      <Breadcrumb className="border-border border-b px-3 py-1">
+      <Breadcrumb className="border-b border-border px-3 py-1">
         <BreadcrumbList className="flex-nowrap gap-1 text-xs sm:gap-1">
           {pathParts.flatMap((part, index) => {
             const items: ReactNode[] = [];

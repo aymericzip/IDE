@@ -4,14 +4,16 @@
     <meta charset="UTF-8" />
     <script>
       (() => {
-        var t = "dark";
-        try { t = localStorage.getItem("theme") || "dark"; } catch {}
-        document.documentElement.setAttribute("data-theme", t);
-        if (location.hostname === "localhost" && "serviceWorker" in navigator) {
+        var t = 'dark';
+        try {
+          t = localStorage.getItem('theme') || 'dark';
+        } catch {}
+        document.documentElement.setAttribute('data-theme', t);
+        if (location.hostname === 'localhost' && 'serviceWorker' in navigator) {
           navigator.serviceWorker.getRegistrations().then((regs) => {
             for (const r of regs) r.unregister();
           });
-          if ("caches" in window) {
+          if ('caches' in window) {
             caches.keys().then((keys) => {
               for (const k of keys) caches.delete(k);
             });
@@ -49,11 +51,21 @@
       crossorigin
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta
+      name="theme-color"
+      content="#09090b"
+      media="(prefers-color-scheme: dark)"
+    />
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
 
     <!-- seo:start — replaced per repository by `server/seo/renderSeoHead.ts` -->
-    <title>Intlayer online IDE — Browse GitHub repositories in your browser</title>
+    <title>
+      Intlayer online IDE — Browse GitHub repositories in your browser
+    </title>
     <meta
       name="description"
       content="Intlayer's online IDE opens any GitHub repository in your browser: browse the file tree and read code with syntax highlighting, no clone or install."
@@ -64,7 +76,10 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Intlayer online IDE" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:title" content="Intlayer online IDE — In-Browser GitHub Code Editor" />
+    <meta
+      property="og:title"
+      content="Intlayer online IDE — In-Browser GitHub Code Editor"
+    />
     <meta
       property="og:description"
       content="Intlayer's online IDE opens any GitHub repository in your browser: browse the file tree and read code with syntax highlighting, no clone or install."
@@ -74,17 +89,29 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Intlayer online IDE — In-browser GitHub code editor" />
+    <meta
+      property="og:image:alt"
+      content="Intlayer online IDE — In-browser GitHub code editor"
+    />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@Intlayer183096" />
-    <meta name="twitter:title" content="Intlayer online IDE — In-Browser GitHub Code Editor" />
+    <meta
+      name="twitter:title"
+      content="Intlayer online IDE — In-Browser GitHub Code Editor"
+    />
     <meta
       name="twitter:description"
       content="Intlayer's online IDE opens any GitHub repository in your browser: browse the file tree and read code with syntax highlighting, no clone or install."
     />
-    <meta name="twitter:image" content="https://ide.intlayer.org/og-image.png" />
-    <meta name="twitter:image:alt" content="Intlayer online IDE — In-browser GitHub code editor" />
+    <meta
+      name="twitter:image"
+      content="https://ide.intlayer.org/og-image.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Intlayer online IDE — In-browser GitHub code editor"
+    />
 
     <script type="application/ld+json">
       {

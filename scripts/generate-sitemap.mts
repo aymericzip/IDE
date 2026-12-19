@@ -132,10 +132,11 @@ const buildRepoMeta = (repo: string, { frontmatter }: Candidate): RepoMeta => {
   const repoName = repo.split('/')[1];
 
   return {
-    title: [
-      `${topic} example: ${repoName} source code`,
-      `${topic} example: ${repoName}`,
-    ].find((candidate) => candidate.length <= 70) ?? truncate(topic, 70),
+    title:
+      [
+        `${topic} example: ${repoName} source code`,
+        `${topic} example: ${repoName}`,
+      ].find((candidate) => candidate.length <= 70) ?? truncate(topic, 70),
     description: truncate(
       `${topic} example app, browsable online. ${frontmatter.description ?? ''}`.trim(),
       160

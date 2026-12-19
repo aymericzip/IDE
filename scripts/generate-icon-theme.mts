@@ -1,9 +1,9 @@
 /* eslint-disable no-console */
-import { generateManifest, type Manifest } from 'material-icon-theme';
-import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateManifest, type Manifest } from 'material-icon-theme';
 
 const require = createRequire(import.meta.url);
 const packJson = require.resolve('material-icon-theme/package.json');
@@ -108,10 +108,11 @@ const main = () => {
   );
 
   console.log(
-    `Wrote ${String(available.size)} SVGs to public/icons and ${manifestPath}` +
-      (missing.size > 0
+    `Wrote ${String(available.size)} SVGs to public/icons and ${manifestPath}${
+      missing.size > 0
         ? ` (dropped ${String(missing.size)} manifest entries with no icon file)`
-        : '')
+        : ''
+    }`
   );
 };
 

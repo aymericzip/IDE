@@ -50,7 +50,7 @@ export const TabHeader = ({ api, params }: IDockviewPanelHeaderProps) => {
     <ContextMenu>
       <ContextMenuTrigger
         className={cn(
-          'group/tab context-menu-trigger flex h-full select-none items-center gap-[3px] py-[3px] pl-1 text-xs',
+          'group/tab context-menu-trigger flex h-full items-center gap-[3px] py-[3px] pl-1 text-xs select-none',
           parameters?.headerClassName,
           isActive
             ? ['text-zinc-950 dark:text-zinc-100', parameters?.activeClassName]
@@ -85,7 +85,7 @@ export const TabHeader = ({ api, params }: IDockviewPanelHeaderProps) => {
           />
         ) : isClosable ? (
           <X
-            className="-ml-1 size-4 p-0.5 opacity-0 transition-all hover:cursor-pointer hover:p-0 hover:text-red-500 hover:opacity-100 group-hover/tab:opacity-50"
+            className="-ml-1 size-4 p-0.5 opacity-0 transition-all group-hover/tab:opacity-50 hover:cursor-pointer hover:p-0 hover:text-red-500 hover:opacity-100"
             onClick={(event) => {
               event.stopPropagation();
               api.close();
