@@ -1,79 +1,51 @@
 import { downloadZip } from 'client-zip';
-import type { TreeDataItem } from 'idecn';
+import type { TreeNode } from './components/ide/types';
+import { fileNameOf, imageMediaTypeOf } from './utils/files';
 
-export type { TreeDataItem } from 'idecn';
+const TOKEN_STORAGE_KEY = 'GH_TOKEN';
 
-export let githubToken: string | null =
-  typeof window !== 'undefined' ? localStorage.getItem('GH_TOKEN') : null;
-
-export const setGithubToken = (token: string | null) => {
-  githubToken = token;
-  if (typeof window !== 'undefined') {
-    if (token) {
-      localStorage.setItem('GH_TOKEN', token);
-    } else {
-      localStorage.removeItem('GH_TOKEN');
-    }
+const readStoredToken = (): string | null => {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Storage may be unavailable (private mode, blocked site data).
+    return null;
   }
 };
 
-export type JsdelivrFile = {
-  files?: JsdelivrFile[];
-  name: string;
-  type: 'directory' | 'file';
-};
+let githubToken = readStoredToken();
 
-const IMAGE_EXTS = new Set([
-  'apng',
-  'avif',
-  'bmp',
-  'gif',
-  'ico',
-  'jpeg',
-  'jpg',
-  'png',
-  'svg',
-  'webp',
-]);
-const MIME: Record<string, string> = {
-  apng: 'image/apng',
-  avif: 'image/avif',
-  bmp: 'image/bmp',
-  gif: 'image/gif',
-  ico: 'image/x-icon',
-  jpeg: 'image/jpeg',
-  jpg: 'image/jpeg',
-  png: 'image/png',
-  svg: 'image/svg+xml',
-  webp: 'image/webp',
-};
-
-const uint8ArrayToBase64 = (bytes: Uint8Array): string => {
-  let binary = '';
-
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i]!);
-  }
-
-  return btoa(binary);
-};
-
+/** Files already read in this session, keyed by `repo:path`. */
+const fileCache = new Map<string, Promise<string | null>>();
 const branchCache = new Map<string, string>();
+
+export const setGithubToken = (token: string | null): void => {
+  githubToken = token;
+  fileCache.clear();
+  try {
+    if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    else localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // The token still applies to this visit.
+  }
+};
+
+const fetchGithub = (
+  endpoint: string,
+  headers: Record<string, string> = {}
+): Promise<Response> =>
+  fetch(`https://api.github.com/repos/${endpoint}`, {
+    headers: githubToken
+      ? { ...headers, Authorization: `Bearer ${githubToken}` }
+      : headers,
+  });
 
 const getDefaultBranch = async (repo: string): Promise<string> => {
   const cached = branchCache.get(repo);
-  if (cached) {
-    return cached;
-  }
+  if (cached) return cached;
 
-  const headers: Record<string, string> = {};
-  if (githubToken) {
-    headers.Authorization = `Bearer ${githubToken}`;
-  }
+  const response = await fetchGithub(repo);
 
-  const response = await fetch(`https://api.github.com/repos/${repo}`, {
-    headers,
-  });
   if (response.ok) {
     const data = (await response.json()) as { default_branch?: string };
     const branch = data.default_branch ?? 'main';
@@ -82,7 +54,7 @@ const getDefaultBranch = async (repo: string): Promise<string> => {
   }
 
   if (response.status === 404 || response.status === 401) {
-    if (!githubToken && typeof window !== 'undefined') {
+    if (!githubToken) {
       const token = window.prompt(
         'This repository is private or not found. Please enter a GitHub Personal Access Token (PAT):'
       );
@@ -97,265 +69,195 @@ const getDefaultBranch = async (repo: string): Promise<string> => {
   return 'main';
 };
 
-const jsdelivrToTree = (files: JsdelivrFile[], prefix = ''): TreeDataItem[] => {
-  const items: TreeDataItem[] = [];
-  const sorted = [...files].toSorted((a, b) => {
-    if (a.type !== b.type) {
-      return a.type === 'directory' ? -1 : 1;
-    }
-    return a.name.localeCompare(b.name);
-  });
+type GithubTreeItem = { path: string; type: string };
 
-  for (const file of sorted) {
-    const path = prefix ? `${prefix}/${file.name}` : file.name;
-    const item: TreeDataItem = { id: path, name: file.name, path };
+/** Every file and folder of a repository, or `null` when GitHub refuses. */
+const fetchGithubTree = async (
+  repo: string,
+  branch: string
+): Promise<GithubTreeItem[] | null> => {
+  const response = await fetchGithub(`${repo}/git/trees/${branch}?recursive=1`);
+  if (!response.ok) return null;
 
-    if (file.type === 'directory' && file.files) {
-      item.children = jsdelivrToTree(file.files, path);
-    }
-
-    items.push(item);
-  }
-
-  return items;
+  const { tree } = (await response.json()) as { tree?: GithubTreeItem[] };
+  return tree?.length ? tree : null;
 };
 
-const treeFromGitHubFlat = (
-  flat: { path: string; type: string }[]
-): TreeDataItem[] => {
-  const items: TreeDataItem[] = [];
-  const directories = new Map<string, TreeDataItem>();
+/** One collator for the whole sort: `localeCompare` is far slower at 20k paths. */
+const { compare } = new Intl.Collator();
 
-  const sortedFlat = flat.toSorted((a, b) => {
-    if (a.type !== b.type) {
-      return a.type === 'tree' ? -1 : 1;
-    }
-    return a.path.localeCompare(b.path);
-  });
+const byFolderThenName = (a: TreeNode, b: TreeNode): number =>
+  Number(!a.children) - Number(!b.children) || compare(a.name, b.name);
 
-  for (const item of sortedFlat) {
-    const parts = item.path.split('/');
-    const name = parts.at(-1) ?? item.path;
-    const node: TreeDataItem = { id: item.path, name, path: item.path };
+const treeFromGithub = (items: GithubTreeItem[]): TreeNode[] => {
+  const root: TreeNode[] = [];
+  const childrenByFolder = new Map<string, TreeNode[]>([['', root]]);
 
-    if (item.type === 'tree') {
+  // GitHub lists a folder before its content.
+  for (const { path, type } of items) {
+    const node: TreeNode = { name: fileNameOf(path), path };
+    if (type === 'tree') {
       node.children = [];
-      directories.set(item.path, node);
+      childrenByFolder.set(path, node.children);
     }
-
-    if (parts.length === 1) {
-      items.push(node);
-    } else {
-      const parentPath = parts.slice(0, -1).join('/');
-      directories.get(parentPath)?.children?.push(node);
-    }
+    const parent = path.slice(0, Math.max(0, path.lastIndexOf('/')));
+    childrenByFolder.get(parent)?.push(node);
   }
 
-  return items;
+  for (const children of childrenByFolder.values()) {
+    children.sort(byFolderThenName);
+  }
+
+  return root;
 };
 
-export const fetchTree = async (repo: string): Promise<TreeDataItem[]> => {
+type JsdelivrFile = { files?: JsdelivrFile[]; name: string };
+
+const treeFromJsdelivr = (files: JsdelivrFile[], parent = ''): TreeNode[] =>
+  files
+    .map(({ files: children, name }): TreeNode => {
+      const path = `${parent}${name}`;
+      return children
+        ? { children: treeFromJsdelivr(children, `${path}/`), name, path }
+        : { name, path };
+    })
+    .toSorted(byFolderThenName);
+
+export const fetchTree = async (repo: string): Promise<TreeNode[]> => {
   const branch = await getDefaultBranch(repo);
-  const headers: Record<string, string> = {};
 
   if (githubToken) {
-    headers.Authorization = `Bearer ${githubToken}`;
-    const githubResponse = await fetch(
-      `https://api.github.com/repos/${repo}/git/trees/${branch}?recursive=1`,
-      { headers }
-    );
-
-    if (githubResponse.ok) {
-      const data = (await githubResponse.json()) as {
-        tree?: { path: string; type: string }[];
-      };
-
-      if (data.tree?.length) {
-        return treeFromGitHubFlat(data.tree);
-      }
-    }
+    const items = await fetchGithubTree(repo, branch);
+    if (items) return treeFromGithub(items);
   }
 
-  const jsdelivrResponse = await fetch(
+  // Without a token, jsDelivr spares the hourly quota of the GitHub API.
+  const response = await fetch(
     `https://data.jsdelivr.com/v1/packages/gh/${repo}@${branch}`
   );
-
-  if (jsdelivrResponse.ok) {
-    const data = (await jsdelivrResponse.json()) as { files?: JsdelivrFile[] };
-
-    if (data.files?.length) {
-      return jsdelivrToTree(data.files);
-    }
+  if (response.ok) {
+    const { files } = (await response.json()) as { files?: JsdelivrFile[] };
+    if (files?.length) return treeFromJsdelivr(files);
   }
 
-  const fallbackGithubResponse = await fetch(
-    `https://api.github.com/repos/${repo}/git/trees/${branch}?recursive=1`
-  );
-
-  if (fallbackGithubResponse.ok) {
-    const data = (await fallbackGithubResponse.json()) as {
-      tree?: { path: string; type: string }[];
-    };
-
-    if (data.tree?.length) {
-      return treeFromGitHubFlat(data.tree);
-    }
-  }
-
-  return [];
+  // jsDelivr refuses repositories over 50 MB.
+  const items = githubToken ? null : await fetchGithubTree(repo, branch);
+  return items ? treeFromGithub(items) : [];
 };
 
-export const fetchFile = async (
+/** Response holding the raw bytes of a file, or `null` when it is missing. */
+const fetchRawFile = async (
   repo: string,
   path: string
-): Promise<null | string> => {
-  const extension = path.split('.').at(-1)?.toLowerCase() ?? '';
+): Promise<Response | null> => {
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
 
   if (githubToken) {
     const branch = await getDefaultBranch(repo).catch(() => 'main');
-    const url = `https://api.github.com/repos/${repo}/contents/${path}?ref=${branch}`;
-    const headers: Record<string, string> = {
-      Accept: 'application/vnd.github.v3.raw',
-      Authorization: `Bearer ${githubToken}`,
-    };
-
-    const response = await fetch(url, { headers });
-
-    if (response.ok) {
-      if (IMAGE_EXTS.has(extension)) {
-        const buffer = new Uint8Array(await response.arrayBuffer());
-        const base64 = uint8ArrayToBase64(buffer);
-        const mimeType = MIME[extension] ?? 'application/octet-stream';
-        return `data:${mimeType};base64,${base64}`;
-      }
-
-      return response.text();
-    }
-    console.error(
-      `Failed to fetch file from GitHub API: ${response.status} ${response.statusText}`,
-      url
+    const response = await fetchGithub(
+      `${repo}/contents/${encodedPath}?ref=${branch}`,
+      { Accept: 'application/vnd.github.v3.raw' }
     );
+    if (response.ok) return response;
+    console.error(`GitHub answered ${response.status} for ${path}`);
   }
 
-  // JSDelivr automatically resolves the default branch!
-  const jsdelivrUrl = `https://cdn.jsdelivr.net/gh/${repo}/${path}`;
-
-  if (IMAGE_EXTS.has(extension)) {
-    const response = await fetch(jsdelivrUrl);
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const buffer = new Uint8Array(await response.arrayBuffer());
-    const base64 = uint8ArrayToBase64(buffer);
-    const mimeType = MIME[extension] ?? 'application/octet-stream';
-    return `data:${mimeType};base64,${base64}`;
-  }
-
-  const response = await fetch(jsdelivrUrl);
-  return response.ok ? response.text() : null;
-};
-
-export const downloadFile = async (
-  repo: string,
-  path: string
-): Promise<null | { base64: string; name: string }> => {
-  const branch = await getDefaultBranch(repo).catch(() => 'main');
-  const headers: Record<string, string> = {};
-
-  let url = `https://raw.githubusercontent.com/${repo}/${branch}/${path}`;
-
-  if (githubToken) {
-    headers.Authorization = `Bearer ${githubToken}`;
-    headers.Accept = 'application/vnd.github.v3.raw';
-    url = `https://api.github.com/repos/${repo}/contents/${path}?ref=${branch}`;
-  }
-
-  const response = await fetch(url, { headers });
-
-  if (!response.ok) {
-    return null;
-  }
-
-  const buffer = new Uint8Array(await response.arrayBuffer());
-
-  return {
-    base64: uint8ArrayToBase64(buffer),
-    name: path.split('/').at(-1) ?? 'file',
-  };
-};
-
-export const downloadFolder = async (
-  repo: string,
-  path: string
-): Promise<null | { base64: string; name: string }> => {
-  const branch = await getDefaultBranch(repo).catch(() => 'main');
-  const headers: Record<string, string> = {};
-
-  if (githubToken) {
-    headers.Authorization = `Bearer ${githubToken}`;
-  }
-
+  // jsDelivr resolves the default branch by itself.
   const response = await fetch(
-    `https://api.github.com/repos/${repo}/git/trees/${branch}?recursive=1`,
-    { headers }
+    `https://cdn.jsdelivr.net/gh/${repo}/${encodedPath}`
   );
+  return response.ok ? response : null;
+};
 
-  if (!response.ok) {
-    return null;
-  }
+const toDataUrl = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 
-  const data = (await response.json()) as {
-    tree?: { path: string; type: string }[];
+const readFile = async (repo: string, path: string): Promise<string | null> => {
+  const response = await fetchRawFile(repo, path);
+  if (!response) return null;
+
+  const mediaType = imageMediaTypeOf(path);
+  if (!mediaType) return response.text();
+
+  return toDataUrl(
+    new Blob([await response.arrayBuffer()], { type: mediaType })
+  );
+};
+
+/** Text of a file, or the data URL of an image. `null` when it is missing. */
+export const fetchFile = (
+  repo: string,
+  path: string
+): Promise<string | null> => {
+  const key = `${repo}:${path}`;
+  const cached = fileCache.get(key);
+  if (cached) return cached;
+
+  const request = readFile(repo, path);
+  fileCache.set(key, request);
+
+  // A failure is not kept, so that opening the file again retries.
+  const forget = () => {
+    if (fileCache.get(key) === request) fileCache.delete(key);
   };
+  request.then((content) => {
+    if (content === null) forget();
+  }, forget);
 
-  if (!data.tree) {
-    return null;
-  }
+  return request;
+};
 
-  const folderPrefix = path.endsWith('/') ? path : `${path}/`;
-  const blobs = data.tree.filter(
-    (item) =>
-      item.type === 'blob' &&
-      item.path.startsWith(folderPrefix) &&
-      item.path.length > folderPrefix.length
+/** Files of a folder requested at the same time. */
+const DOWNLOAD_CONCURRENCY = 8;
+
+type Download = { blob: Blob; name: string };
+
+const fetchFolder = async (
+  repo: string,
+  path: string
+): Promise<Download | null> => {
+  const branch = await getDefaultBranch(repo);
+  const items = await fetchGithubTree(repo, branch);
+  const files = (items ?? []).filter(
+    (item) => item.type === 'blob' && item.path.startsWith(`${path}/`)
   );
+  if (files.length === 0) return null;
 
-  if (blobs.length === 0) {
-    return null;
-  }
-
-  const entries: { input: Uint8Array; name: string }[] = [];
-
-  for (const blob of blobs) {
-    let rawUrl = `https://raw.githubusercontent.com/${repo}/${branch}/${blob.path}`;
-    const rawHeaders: Record<string, string> = { ...headers };
-
-    if (githubToken) {
-      rawHeaders.Accept = 'application/vnd.github.v3.raw';
-      rawUrl = `https://api.github.com/repos/${repo}/contents/${blob.path}?ref=${branch}`;
+  const entries: { input: ArrayBuffer; name: string }[] = [];
+  const queue = files.values();
+  const downloadNext = async () => {
+    for (const file of queue) {
+      const response = await fetchRawFile(repo, file.path);
+      // An archive with missing files would look complete.
+      if (!response) throw new Error(`Could not download ${file.path}`);
+      entries.push({
+        input: await response.arrayBuffer(),
+        name: file.path.slice(path.length + 1),
+      });
     }
-
-    const rawResponse = await fetch(rawUrl, { headers: rawHeaders });
-
-    if (!rawResponse.ok) {
-      continue;
-    }
-
-    const buffer = new Uint8Array(await rawResponse.arrayBuffer());
-    entries.push({ input: buffer, name: blob.path.slice(folderPrefix.length) });
-  }
-
-  if (entries.length === 0) {
-    return null;
-  }
-
-  const zip = downloadZip(entries);
-  const zipBuffer = new Uint8Array(await zip.arrayBuffer());
+  };
+  await Promise.all(Array.from({ length: DOWNLOAD_CONCURRENCY }, downloadNext));
 
   return {
-    base64: uint8ArrayToBase64(zipBuffer),
-    name: path.split('/').filter(Boolean).at(-1) ?? 'folder',
+    blob: await downloadZip(entries).blob(),
+    name: `${fileNameOf(path)}.zip`,
   };
+};
+
+/** A file as is, or a folder as a zip archive. */
+export const fetchDownload = async (
+  repo: string,
+  { isFolder, path }: { isFolder: boolean; path: string }
+): Promise<Download | null> => {
+  if (isFolder) return fetchFolder(repo, path);
+
+  const response = await fetchRawFile(repo, path);
+  return response
+    ? { blob: await response.blob(), name: fileNameOf(path) }
+    : null;
 };

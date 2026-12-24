@@ -22,7 +22,7 @@ export const repoFromInput = (input: string): string | null => {
   return null;
 };
 
-export const repoFromPathname = (pathname: string): string | null => {
+const repoFromPathname = (pathname: string): string | null => {
   const trimmed = pathname.replace(/\/+$/, '') || '/';
   const parts = trimmed.split('/').filter(Boolean);
 
@@ -59,7 +59,7 @@ export const repoFromPathname = (pathname: string): string | null => {
   return OWNER_REPO.test(candidate) ? candidate : null;
 };
 
-export const repoFromSearch = (search: string): string | null => {
+const repoFromSearch = (search: string): string | null => {
   const params = new URLSearchParams(
     search.startsWith('?') ? search : `?${search}`
   );
@@ -91,51 +91,27 @@ export const repoFromLocation = (
   pathname: string,
   search: string
 ): string | null => {
-  const repo = repoFromPathname(pathname) ?? repoFromSearch(search);
-  if (!repo) return null;
-  // const owner = repo.split('/')[0]?.toLowerCase();
-  // if (['aymericzip', 'intlayer_org', 'intlayer', 'intlayer-org'].includes(owner)) {
-  return repo;
-  // }
-  // return null;
+  return repoFromPathname(pathname) ?? repoFromSearch(search);
 };
 
+/** Files listed in `?file=` and `?files=`, comma-separated or repeated. */
 export const filesFromSearch = (search: string): string[] => {
-  const params = new URLSearchParams(
-    search.startsWith('?') ? search : `?${search}`
-  );
-  const rawFiles = params.get('files') ?? '';
-  const rawFileArgs = params.getAll('file');
+  const params = new URLSearchParams(search);
+  const paths = [params.get('files') ?? '', ...params.getAll('file')]
+    .flatMap((value) => value.split(','))
+    .map((path) => path.trim())
+    .filter(Boolean);
 
-  const allFiles: string[] = [];
-
-  if (rawFiles) {
-    allFiles.push(
-      ...rawFiles
-        .split(',')
-        .map((file) => file.trim())
-        .filter(Boolean)
-    );
-  }
-
-  for (const rawFile of rawFileArgs) {
-    const trimmed = rawFile.trim();
-    if (trimmed) {
-      allFiles.push(
-        ...trimmed
-          .split(',')
-          .map((file) => file.trim())
-          .filter(Boolean)
-      );
-    }
-  }
-
-  return allFiles;
+  return [...new Set(paths)];
 };
 
-export const themeFromSearch = (search: string): string | null => {
-  const params = new URLSearchParams(
-    search.startsWith('?') ? search : `?${search}`
-  );
-  return params.get('theme');
+/** Updates one search parameter in place, or removes it when `null`. */
+export const replaceSearchParam = (
+  name: string,
+  value: string | null
+): void => {
+  const url = new URL(window.location.href);
+  if (value === null) url.searchParams.delete(name);
+  else url.searchParams.set(name, value);
+  window.history.replaceState(null, '', url);
 };

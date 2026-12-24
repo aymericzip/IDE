@@ -1,11 +1,7 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import preact from '@preact/preset-vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-
-const here = fileURLToPath(new URL('.', import.meta.url));
 
 const ogDevPlugin = (): Plugin => ({
   name: 'og-image-dev-server',
@@ -81,17 +77,14 @@ export default defineConfig(({ command }) => ({
             injectRegister: 'auto',
             manifest: false, // Uses public/manifest.json
             workbox: {
-              globPatterns: ['**/*.{js,css,html,woff2,ico,png}'],
-              // Social cards and store screenshots are never shown in the app.
-              globIgnores: [
-                '**/icons/**',
-                '**/*worker*',
-                'og-image.png',
-                'cover.png',
-                'screenshot.png',
-                'github-social-preview.png',
+              // Only what the first screen needs. The editor, the grammars and
+              // the icons are cached as they are used: precaching them made
+              // every new visitor download the whole build in the background.
+              globPatterns: [
+                'index.html',
+                'fonts/*.woff2',
+                'assets/{index,Workspace,vendor-core,vendor-ui}-*.{js,css}',
               ],
-              maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
               runtimeCaching: [
                 {
                   // Cache on-demand file/folder icon SVGs
@@ -106,13 +99,13 @@ export default defineConfig(({ command }) => ({
                   },
                 },
                 {
-                  // Cache Monaco language workers on demand
-                  urlPattern: ({ url }) => url.pathname.includes('.worker'),
+                  // Content-hashed chunks: editor, grammars and worker
+                  urlPattern: ({ url }) => url.pathname.startsWith('/assets/'),
                   handler: 'CacheFirst',
                   options: {
-                    cacheName: 'monaco-workers-cache',
+                    cacheName: 'ide-assets-cache',
                     expiration: {
-                      maxEntries: 10,
+                      maxEntries: 100,
                       maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
                     },
                   },
@@ -154,15 +147,6 @@ export default defineConfig(({ command }) => ({
         ]
       : []),
   ],
-  resolve: {
-    alias: {
-      '@': path.join(here, 'src'),
-      idecn: path.join(here, 'src', 'components', 'IDE.tsx'),
-    },
-  },
-  optimizeDeps: {
-    include: ['@monaco-editor/react', 'jotai', 'shiki', 'dockview-react'],
-  },
   build: {
     target: 'es2022',
     modulePreload: { polyfill: false },
@@ -183,16 +167,9 @@ export default defineConfig(({ command }) => ({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            // Keep dynamic language grammars as separate chunks loaded on demand
-            if (id.includes('@shikijs/langs') || id.includes('/langs/')) {
-              return;
-            }
-            if (id.includes('monaco-editor') || id.includes('@monaco-editor')) {
-              return 'vendor-monaco';
-            }
-            if (id.includes('shiki') || id.includes('@shikijs')) {
-              return 'vendor-shiki';
-            }
+            // Grammars, themes and the engine keep their own on-demand chunks.
+            if (id.includes('shiki')) return;
+            if (id.includes('monaco-editor')) return 'vendor-monaco';
             if (
               id.includes('dockview') ||
               id.includes('@base-ui') ||

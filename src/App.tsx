@@ -1,69 +1,56 @@
-import { AlertTriangle } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Header } from './components/ide/Header';
+import type { TreeNode } from './components/ide/types';
 import { Loader } from './components/loader';
-import { Providers } from './providers';
-import { fetchTree, setGithubToken } from './repo-api';
+import { ThemeProvider } from './providers';
+import { fetchFile, fetchTree, setGithubToken } from './repo-api';
 import { filesFromSearch, repoFromLocation } from './url-utils';
 import './main.css';
 
-const Explorer = lazy(() =>
-  import('./explorer').then((mod) => ({ default: mod.Explorer }))
+const loadWorkspace = () => import('./components/ide/Workspace');
+const Workspace = lazy(() =>
+  loadWorkspace().then((module) => ({ default: module.Workspace }))
 );
 
-const NoRepo = () => {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-      <AlertTriangle className="size-8 text-amber-500" />
-      <p className="text-sm font-medium">No repository specified</p>
-      <p className="text-xs text-muted-foreground">
-        Open <code className="rounded bg-muted px-1">/owner/repo</code> (e.g.{' '}
-        <code className="rounded bg-muted px-1">/facebook/react</code>
-        ), or use legacy{' '}
-        <code className="rounded bg-muted px-1">?repo=owner/name</code> /{' '}
-        <code className="rounded bg-muted px-1">?url=https://github.com/…</code>
-      </p>
-    </div>
-  );
-};
+/** Below this width, the sidebar would leave no room to read the open file. */
+const SIDEBAR_BREAKPOINT = 640;
+
+const Notice = ({
+  children,
+  title,
+}: {
+  children?: ReactNode;
+  title: string;
+}) => (
+  <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
+    <h1 className="text-lg font-medium text-balance">{title}</h1>
+    <p className="max-w-md text-sm text-pretty text-muted-foreground">
+      {children}
+    </p>
+  </div>
+);
 
 const IdeApp = () => {
-  const initialRepo = useMemo(
-    () => repoFromLocation(window.location.pathname, window.location.search),
-    []
+  const [repo, setRepo] = useState(() =>
+    repoFromLocation(window.location.pathname, window.location.search)
   );
-  const initialFiles = useMemo(
-    () => filesFromSearch(window.location.search),
-    []
+  const [initialFiles, setInitialFiles] = useState(() =>
+    filesFromSearch(window.location.search)
   );
-  const [entry, setEntry] = useState<{
-    repo: string;
-    tree: Awaited<ReturnType<typeof fetchTree>>;
-  } | null>(null);
-  const [loadError, setLoadError] = useState<null | string>(null);
+  const [entry, setEntry] = useState<{ repo: string; tree: TreeNode[] }>();
+  const [error, setError] = useState<{ detail: string; title: string }>();
+  const [tokenRevision, setTokenRevision] = useState(0);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(
+    () => window.innerWidth >= SIDEBAR_BREAKPOINT || initialFiles.length === 0
+  );
 
-  useEffect(() => {
-    if (!initialRepo) return;
-    // The server renders `/owner/repo` pages with their own title and meta
-    // tags (`server/seo`). The generic shell — legacy `?repo=` links, or the
-    // service worker's navigation fallback — still carries the home canonical.
-    const canonical = document.querySelector<HTMLLinkElement>(
-      'link[rel="canonical"]'
-    )?.href;
-    if (!canonical?.endsWith(`/${initialRepo}`)) {
-      document.title = `${initialRepo} — Intlayer online IDE`;
-    }
-
-    void import('./explorer');
-  }, [initialRepo]);
-
-  const [tokenTick, setTokenTick] = useState(0);
-
+  // Intlayer Studio hands over the token of a connected private repository.
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'INTLAYER_SET_TOKEN') {
-        setGithubToken(event.data.token);
-        setTokenTick((prevTick) => prevTick + 1);
-      }
+      if (event.data?.type !== 'INTLAYER_SET_TOKEN') return;
+      setGithubToken(event.data.token);
+      setTokenRevision((revision) => revision + 1);
     };
 
     window.addEventListener('message', handleMessage);
@@ -71,87 +58,126 @@ const IdeApp = () => {
   }, []);
 
   useEffect(() => {
-    if (!initialRepo) {
-      return;
+    if (!repo) return;
+
+    // The server renders `/owner/repo` pages with their own title and meta
+    // tags (`server/seo`). The generic shell — legacy `?repo=` links, or the
+    // service worker's navigation fallback — still carries the home canonical.
+    const canonical = document.querySelector<HTMLLinkElement>(
+      'link[rel="canonical"]'
+    )?.href;
+    if (!canonical?.endsWith(`/${repo}`)) {
+      document.title = `${repo} — Intlayer online IDE`;
     }
+  }, [repo]);
+
+  useEffect(() => {
+    if (!repo) return;
 
     let isAlive = true;
-    setEntry(null);
-    setLoadError(null);
+    setError(undefined);
 
-    void (async () => {
-      try {
-        const tree = await fetchTree(initialRepo);
+    // Fetched along with the tree rather than after it; the workspace then
+    // reads both from the cache.
+    void loadWorkspace();
+    if (initialFiles[0])
+      void fetchFile(repo, initialFiles[0]).catch(() => null);
 
-        if (!isAlive) {
+    fetchTree(repo)
+      .then((tree) => {
+        if (!isAlive) return;
+        if (tree.length > 0) {
+          setEntry({ repo, tree });
           return;
         }
-
-        if (tree.length === 0) {
-          setLoadError(
-            'Could not load a file tree. Check the repo name or URL.'
-          );
-        } else {
-          setEntry({ repo: initialRepo, tree });
-        }
-      } catch (error: any) {
-        if (!isAlive) {
-          return;
-        }
-
-        if (error.message === 'PRIVATE_REPO_OR_NOT_FOUND') {
-          console.error(error);
-          setLoadError(
-            'This repository is private or not found. A GitHub token is needed. Waiting for token...'
-          );
-        } else {
-          setLoadError('An error occurred while fetching the repository.');
-        }
-      }
-    })();
+        setError({
+          detail: 'Check the name of the repository, or try again later.',
+          title: 'No files found',
+        });
+      })
+      .catch((cause: unknown) => {
+        if (!isAlive) return;
+        console.error(cause);
+        const isPrivate =
+          cause instanceof Error &&
+          cause.message === 'PRIVATE_REPO_OR_NOT_FOUND';
+        setError(
+          isPrivate
+            ? {
+                detail:
+                  'It may be private, and need a GitHub token, or not exist.',
+                title: 'Repository not available',
+              }
+            : {
+                detail: 'Check your connection, then reload the page.',
+                title: 'The repository could not be loaded',
+              }
+        );
+      });
 
     return () => {
       isAlive = false;
     };
-  }, [initialRepo, tokenTick]);
+  }, [initialFiles, repo, tokenRevision]);
 
-  if (!initialRepo) return <NoRepo />;
-
-  if (loadError) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-        <AlertTriangle className="size-8 text-amber-500" />
-        <p className="text-sm font-medium text-destructive">{loadError}</p>
-        <p className="text-xs text-muted-foreground">
-          Check <code className="rounded bg-muted px-1">/owner/repo</code> or
-          legacy <code className="rounded bg-muted px-1">?repo=</code> /{' '}
-          <code className="rounded bg-muted px-1">?url=</code>
-        </p>
-      </div>
+  const changeRepo = (nextRepo: string) => {
+    const params = new URLSearchParams(window.location.search);
+    for (const name of ['repo', 'url', 'file', 'files']) params.delete(name);
+    const search = params.toString();
+    window.history.replaceState(
+      null,
+      '',
+      search ? `/${nextRepo}?${search}` : `/${nextRepo}`
     );
-  }
 
-  if (!entry) {
-    return <Loader />;
-  }
+    setInitialFiles([]);
+    setRepo(nextRepo);
+  };
+
+  const isReady = !error && entry !== undefined && entry.repo === repo;
+
+  const renderContent = () => {
+    if (!repo) {
+      return (
+        <Notice title="Open a GitHub repository">
+          Type its name above, or add it to the address:{' '}
+          <code className="text-foreground">/owner/repo</code>
+        </Notice>
+      );
+    }
+    if (error) return <Notice title={error.title}>{error.detail}</Notice>;
+    if (!isReady) return <Loader />;
+
+    return (
+      <Suspense fallback={<Loader />}>
+        <Workspace
+          initialFiles={initialFiles}
+          isSidebarOpen={isSidebarOpen}
+          key={entry.repo}
+          onSidebarOpenChange={setIsSidebarOpen}
+          repo={entry.repo}
+          tree={entry.tree}
+        />
+      </Suspense>
+    );
+  };
 
   return (
-    <Suspense fallback={<Loader className="size-full" />}>
-      <Explorer
-        initialFiles={initialFiles}
-        initialRepo={entry.repo}
-        initialTree={entry.tree}
+    <>
+      <Header
+        isReady={isReady}
+        isSidebarOpen={isSidebarOpen}
+        onRepoChange={changeRepo}
+        onToggleSidebar={() => setIsSidebarOpen((isOpen) => !isOpen)}
+        repo={repo}
       />
-    </Suspense>
+      <main className="flex min-h-0 flex-1 flex-col">{renderContent()}</main>
+    </>
   );
 };
 
-export const App = () => {
-  return (
-    <Providers>
-      <main className="h-dvh min-h-0 w-full">
-        <IdeApp />
-      </main>
-    </Providers>
-  );
-};
+export const App = () => (
+  <ThemeProvider>
+    <IdeApp />
+  </ThemeProvider>
+);

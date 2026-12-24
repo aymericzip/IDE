@@ -4,10 +4,12 @@
     <meta charset="UTF-8" />
     <script>
       (() => {
-        var t = 'dark';
+        // Same order as `providers.tsx`, so the first frame has the final theme.
+        var t = new URLSearchParams(location.search).get('theme');
         try {
-          t = localStorage.getItem('theme') || 'dark';
+          if (t !== 'light' && t !== 'dark') t = localStorage.getItem('theme');
         } catch {}
+        if (t !== 'light' && t !== 'dark') t = 'dark';
         document.documentElement.setAttribute('data-theme', t);
         if (location.hostname === 'localhost' && 'serviceWorker' in navigator) {
           navigator.serviceWorker.getRegistrations().then((regs) => {

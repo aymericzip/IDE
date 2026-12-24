@@ -7,7 +7,6 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { useSearchParamState } from './hooks/useSearchParamState';
 
 export type Theme = 'light' | 'dark';
 
@@ -21,6 +20,18 @@ const DEFAULT_THEME: Theme = 'dark';
 
 const isTheme = (value: unknown): value is Theme =>
   value === 'light' || value === 'dark';
+
+const themeFromUrl = (): Theme | null => {
+  const theme = new URLSearchParams(window.location.search).get('theme');
+  return isTheme(theme) ? theme : null;
+};
+
+/**
+ * Intlayer Studio and the website frame the IDE with `?theme=` and have their
+ * own switch, so a second one inside the frame would only disagree with it.
+ */
+const IS_HOST_CONTROLLED =
+  window.self !== window.top && themeFromUrl() !== null;
 
 const readStoredTheme = (): Theme => {
   try {
@@ -52,8 +63,8 @@ const applyTheme = (theme: Theme): void => {
 
 type ThemeContextValue = {
   theme: Theme;
-  /** Kept as an alias of `theme`: there is no system theme to resolve. */
-  resolvedTheme: Theme;
+  /** The page framing the IDE chooses the theme: hide the switch. */
+  isHostControlled: boolean;
   setTheme: (theme: Theme) => void;
 };
 
@@ -62,14 +73,11 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 /**
  * Light/dark theme state persisted in `localStorage` and mirrored onto the
  * `data-theme` attribute of `<html>`.
- *
- * Replaces `next-themes`, whose provider injects an inline `<script>` on every
- * mount. That script is redundant here (see `index.html`) and it is refused by
- * the hash-based `script-src` in `server.ts`, as its body is the minified
- * source of a function and so changes with every build.
  */
-const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const [theme, setThemeState] = useState<Theme>(readStoredTheme);
+export const ThemeProvider = ({ children }: { children: ReactNode }) => {
+  const [theme, setThemeState] = useState<Theme>(
+    () => themeFromUrl() ?? readStoredTheme()
+  );
 
   const setTheme = useCallback((nextTheme: Theme) => {
     setThemeState(nextTheme);
@@ -86,6 +94,7 @@ const ThemeProvider = ({ children }: { children: ReactNode }) => {
 
   // Follows theme changes made from another tab of the IDE.
   useEffect(() => {
+    if (IS_HOST_CONTROLLED) return;
     const onStorage = (event: StorageEvent) => {
       if (event.key !== THEME_STORAGE_KEY) return;
       setThemeState(isTheme(event.newValue) ? event.newValue : DEFAULT_THEME);
@@ -95,7 +104,7 @@ const ThemeProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ theme, resolvedTheme: theme, setTheme }),
+    () => ({ isHostControlled: IS_HOST_CONTROLLED, theme, setTheme }),
     [theme, setTheme]
   );
 
@@ -107,31 +116,7 @@ const ThemeProvider = ({ children }: { children: ReactNode }) => {
 export const useTheme = (): ThemeContextValue => {
   const context = useContext(ThemeContext);
   if (!context) {
-    throw new Error('useTheme must be used within <Providers>');
+    throw new Error('useTheme must be used within <ThemeProvider>');
   }
   return context;
-};
-
-const ThemeInitializer = () => {
-  const { setTheme } = useTheme();
-  const { params } = useSearchParamState({
-    theme: { type: 'string' },
-  });
-
-  useEffect(() => {
-    if (isTheme(params.theme)) {
-      setTheme(params.theme);
-    }
-  }, [params.theme, setTheme]);
-
-  return null;
-};
-
-export const Providers = ({ children }: { children: ReactNode }) => {
-  return (
-    <ThemeProvider>
-      <ThemeInitializer />
-      {children}
-    </ThemeProvider>
-  );
 };

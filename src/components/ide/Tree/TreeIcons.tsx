@@ -1,30 +1,33 @@
-import { type ComponentProps, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  getIconManifest,
-  getSvg,
+  areIconsReady,
+  getIconSvg,
   iconsReady,
   loadIconSvg,
   resolveFileIcon,
   resolveFolderIcon,
-} from '../utils';
+} from '../icons';
 
-export const useIconsReady = () => {
-  const [loaded, setLoaded] = useState(() => getIconManifest() !== null);
+const ICON_CLASS = 'size-4 shrink-0 [&_svg]:size-4';
+
+const useIconsReady = () => {
+  const [isReady, setIsReady] = useState(areIconsReady);
+
   useEffect(() => {
-    if (loaded) return;
-    iconsReady.then(() => setLoaded(true)).catch(() => undefined);
-  }, [loaded]);
-  return loaded;
+    if (isReady) return;
+    iconsReady.then(() => setIsReady(true)).catch(() => undefined);
+  }, [isReady]);
+
+  return isReady;
 };
 
-/** Markup for `iconName`, fetched on first use and cached across components. */
-const useIconSvg = (iconName: string) => {
+/** Theme icon, fetched on first use and cached across components. */
+const IconSvg = ({ iconName }: { iconName: string }) => {
   // Only used to re-render once a fetch has filled the shared icon cache.
   const [, setLoadedIcon] = useState('');
-  const svg = iconName ? getSvg(iconName) : '';
 
   useEffect(() => {
-    if (!iconName || getSvg(iconName)) return;
+    if (!iconName || getIconSvg(iconName)) return;
 
     let isAlive = true;
     void loadIconSvg(iconName).then(() => {
@@ -36,36 +39,28 @@ const useIconSvg = (iconName: string) => {
     };
   }, [iconName]);
 
-  return svg;
+  return (
+    <span
+      aria-hidden="true"
+      className={ICON_CLASS}
+      // oxlint-disable-next-line react/no-danger -- SVG from the bundled material-icon-theme set
+      dangerouslySetInnerHTML={{ __html: getIconSvg(iconName) }}
+    />
+  );
 };
 
-export const IconSvg = ({
-  iconName,
-  ...props
-}: ComponentProps<'span'> & { iconName: string }) => {
-  const svg = useIconSvg(iconName);
-  // oxlint-disable-next-line react/no-danger -- SVG from the bundled material-icon-theme set
-  return <span dangerouslySetInnerHTML={{ __html: svg }} {...props} />;
-};
-
-export const FileIcon = ({
-  name,
-  ...props
-}: ComponentProps<'span'> & { name: string }) => {
-  const ready = useIconsReady();
-  return <IconSvg iconName={ready ? resolveFileIcon(name) : ''} {...props} />;
+export const FileIcon = ({ name }: { name: string }) => {
+  const isReady = useIconsReady();
+  return <IconSvg iconName={isReady ? resolveFileIcon(name) : ''} />;
 };
 
 export const FolderIcon = ({
+  isOpen = false,
   name,
-  open,
-  ...props
-}: ComponentProps<'span'> & { name: string; open?: boolean }) => {
-  const ready = useIconsReady();
-  return (
-    <IconSvg
-      iconName={ready ? resolveFolderIcon(name, open ?? false) : ''}
-      {...props}
-    />
-  );
+}: {
+  isOpen?: boolean;
+  name: string;
+}) => {
+  const isReady = useIconsReady();
+  return <IconSvg iconName={isReady ? resolveFolderIcon(name, isOpen) : ''} />;
 };

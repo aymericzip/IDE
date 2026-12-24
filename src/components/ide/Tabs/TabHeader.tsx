@@ -1,17 +1,18 @@
-import type { IDockviewPanelHeaderProps } from 'dockview-react';
+import type { IDockviewPanel, IDockviewPanelHeaderProps } from 'dockview-react';
 import { useAtom, useAtomValue } from 'jotai';
 import {
   ArrowRightToLine,
-  ClipboardCopy,
+  Columns2,
+  Copy,
+  CopyX,
   Pin,
   PinOff,
-  SplitSquareHorizontal,
-  Trash,
-  Trash2,
   X,
 } from 'lucide-react';
-import { useContext, useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { useEffect, useState } from 'react';
+import { cn } from '../../../utils/cn';
+import { copyToClipboard } from '../../../utils/copyToClipboard';
+import { fileNameOf } from '../../../utils/files';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -20,178 +21,116 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from '../../context-menu';
-import { cn } from '../../lib/utils';
-import { pinnedTabsAtom, previewPanelAtom } from '../atoms';
-import { ICON_CLASS_TAB_HOVER } from '../constants';
-import { DockviewApiContext } from '../IDEContext';
+import { pinnedTabsAtom, previewTabAtom } from '../atoms';
+import { splitPanel } from '../splitPanel';
 import { FileIcon } from '../Tree/TreeIcons';
+import type { PanelParams } from '../types';
 
-export const TabHeader = ({ api, params }: IDockviewPanelHeaderProps) => {
-  const parameters = params as any;
-  const dockviewApi = useContext(DockviewApiContext);
-  const previewId = useAtomValue(previewPanelAtom);
+export const TabHeader = ({
+  api,
+  containerApi,
+  params: { path },
+}: IDockviewPanelHeaderProps<PanelParams>) => {
+  const previewTab = useAtomValue(previewTabAtom);
   const [pinnedTabs, setPinnedTabs] = useAtom(pinnedTabsAtom);
-
-  const isPreview = previewId === api.id;
-  const isPinned = pinnedTabs.includes(api.id);
-  const showIcon = parameters?.icon !== false;
-  const isClosable = parameters?.closable !== false && !isPinned;
-
   const [isActive, setIsActive] = useState(api.isActive);
 
+  const isPinned = pinnedTabs.includes(api.id);
+
   useEffect(() => {
-    const disposable = api.onDidActiveChange((event) =>
+    const subscription = api.onDidActiveChange((event) =>
       setIsActive(event.isActive)
     );
-    return () => disposable.dispose();
+    return () => subscription.dispose();
   }, [api]);
+
+  const togglePin = () =>
+    setPinnedTabs((previous) =>
+      isPinned ? previous.filter((id) => id !== api.id) : [...previous, api.id]
+    );
+
+  const closePanels = (panels: IDockviewPanel[]) => {
+    const unpinned = panels.filter(({ id }) => !pinnedTabs.includes(id));
+    for (const panel of unpinned) panel.api.close();
+  };
+
+  const closeOthers = () =>
+    closePanels(containerApi.panels.filter(({ id }) => id !== api.id));
+
+  const closeToTheRight = () => {
+    const { panels } = api.group;
+    const index = panels.findIndex(({ id }) => id === api.id);
+    closePanels(panels.slice(index + 1));
+  };
+
+  const CloseIcon = isPinned ? Pin : X;
 
   return (
     <ContextMenu>
       <ContextMenuTrigger
         className={cn(
-          'group/tab context-menu-trigger flex h-full items-center gap-[3px] py-[3px] pl-1 text-xs select-none',
-          parameters?.headerClassName,
-          isActive
-            ? ['text-zinc-950 dark:text-zinc-100', parameters?.activeClassName]
-            : [
-                'text-zinc-600 dark:text-zinc-400',
-                parameters?.inactiveClassName,
-              ]
+          'group/tab flex h-full items-center gap-2 px-3 text-xs whitespace-nowrap transition-colors select-none',
+          isActive ? 'text-text' : 'text-text/60 hover:text-text',
+          previewTab === api.id && 'italic'
         )}
-        data-fill={parameters?.headerClassName ? '' : undefined}
-        data-preview={isPreview ? '' : undefined}
         onMouseDown={(event) => {
-          if (event.button === 1 && isClosable) {
+          if (event.button === 1 && !isPinned) {
             event.preventDefault();
             api.close();
           }
         }}
+        title={path}
       >
-        {showIcon ? (
-          <FileIcon
-            className={ICON_CLASS_TAB_HOVER}
-            name={parameters?.iconName ?? api.title ?? ''}
-          />
-        ) : null}
+        <FileIcon name={fileNameOf(path)} />
         {api.title}
-        {isPinned ? (
-          <Pin
-            className="-ml-1 size-4 rotate-45 p-0.5 opacity-50 transition-all hover:cursor-pointer hover:p-0 hover:opacity-100"
-            onClick={(event) => {
-              event.stopPropagation();
-              setPinnedTabs((prev) => prev.filter((id) => id !== api.id));
-            }}
-          />
-        ) : isClosable ? (
-          <X
-            className="-ml-1 size-4 p-0.5 opacity-0 transition-all group-hover/tab:opacity-50 hover:cursor-pointer hover:p-0 hover:text-red-500 hover:opacity-100"
-            onClick={(event) => {
-              event.stopPropagation();
-              api.close();
-            }}
-          />
-        ) : null}
+        <button
+          aria-label={isPinned ? `Unpin ${path}` : `Close ${path}`}
+          className={cn(
+            '-mr-1.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-text/60 transition outline-none hover:bg-text/10 hover:text-text focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring',
+            !isActive &&
+              !isPinned &&
+              'opacity-0 group-hover/tab:opacity-100 pointer-coarse:opacity-100'
+          )}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (isPinned) togglePin();
+            else api.close();
+          }}
+          type="button"
+        >
+          <CloseIcon aria-hidden="true" className="size-3" />
+        </button>
       </ContextMenuTrigger>
-      {dockviewApi ? (
-        <ContextMenuContent>
-          <ContextMenuItem onClick={() => api.close()}>
-            <X /> Close <ContextMenuShortcut>⌥W</ContextMenuShortcut>
-          </ContextMenuItem>
-          <ContextMenuItem
-            onClick={() => {
-              for (const panel of dockviewApi.panels) {
-                if (panel.id !== api.id && !pinnedTabs.includes(panel.id)) {
-                  try {
-                    panel.api.close();
-                  } catch {
-                    /* Ignore close error */
-                  }
-                }
-              }
-            }}
-          >
-            <Trash /> Close Others
-          </ContextMenuItem>
-          <ContextMenuItem
-            onClick={() => {
-              const index = dockviewApi.panels.findIndex(
-                (panel) => panel.id === api.id
-              );
-
-              for (let i = dockviewApi.panels.length - 1; i > index; i -= 1) {
-                if (!pinnedTabs.includes(dockviewApi.panels[i].id)) {
-                  try {
-                    dockviewApi.panels[i].api.close();
-                  } catch {
-                    /* Ignore close error */
-                  }
-                }
-              }
-            }}
-          >
-            <ArrowRightToLine /> Close to the Right
-          </ContextMenuItem>
-          <ContextMenuItem
-            onClick={() => {
-              for (let i = dockviewApi.panels.length - 1; i >= 0; i -= 1) {
-                if (!pinnedTabs.includes(dockviewApi.panels[i].id)) {
-                  try {
-                    dockviewApi.panels[i].api.close();
-                  } catch {
-                    /* Ignore close error */
-                  }
-                }
-              }
-            }}
-          >
-            <Trash2 /> Close All
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem
-            onClick={() => {
-              navigator.clipboard
-                .writeText(api.id)
-                .then(() => toast('Copied to clipboard'))
-                .catch(() => undefined);
-            }}
-          >
-            <ClipboardCopy /> Copy Path
-          </ContextMenuItem>
-          <ContextMenuItem
-            onClick={() =>
-              setPinnedTabs((prev) =>
-                isPinned
-                  ? prev.filter((id) => id !== api.id)
-                  : [...prev, api.id]
-              )
-            }
-          >
-            {isPinned ? <PinOff /> : <Pin />} {isPinned ? 'Unpin' : 'Pin'}
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem
-            onClick={() => {
-              const foundPanel = dockviewApi.panels.find(
-                (panel) => panel.id === api.id
-              );
-
-              if (foundPanel) {
-                dockviewApi.addPanel({
-                  component: foundPanel.view.contentComponent,
-                  id: `${foundPanel.id}-split-${Date.now()}`,
-                  params: foundPanel.params,
-                  position: { direction: 'right', referencePanel: foundPanel },
-                  tabComponent: 'default',
-                  title: foundPanel.title ?? '',
-                });
-              }
-            }}
-          >
-            <SplitSquareHorizontal /> Split Right
-          </ContextMenuItem>
-        </ContextMenuContent>
-      ) : null}
+      <ContextMenuContent>
+        <ContextMenuItem onClick={() => api.close()}>
+          <X /> Close <ContextMenuShortcut>⌥W</ContextMenuShortcut>
+        </ContextMenuItem>
+        <ContextMenuItem onClick={closeOthers}>
+          <CopyX /> Close others
+        </ContextMenuItem>
+        <ContextMenuItem onClick={closeToTheRight}>
+          <ArrowRightToLine /> Close to the right
+        </ContextMenuItem>
+        <ContextMenuItem onClick={() => closePanels(containerApi.panels)}>
+          <X /> Close all
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onClick={() => copyToClipboard(path)}>
+          <Copy /> Copy path
+        </ContextMenuItem>
+        <ContextMenuItem onClick={togglePin}>
+          {isPinned ? <PinOff /> : <Pin />} {isPinned ? 'Unpin' : 'Pin'}
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem
+          onClick={() => {
+            const panel = containerApi.getPanel(api.id);
+            if (panel) splitPanel(containerApi, panel);
+          }}
+        >
+          <Columns2 /> Split right
+        </ContextMenuItem>
+      </ContextMenuContent>
     </ContextMenu>
   );
 };

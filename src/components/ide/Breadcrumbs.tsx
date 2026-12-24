@@ -1,71 +1,65 @@
 import { useAtomValue } from 'jotai';
 import { ChevronRight } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { BreadcrumbItem, BreadcrumbLink, BreadcrumbPage } from '../breadcrumb';
-import { cn } from '../lib/utils';
+import { Fragment, useMemo, useState } from 'react';
+import { cn } from '../../utils/cn';
 import { Popover, PopoverContent, PopoverTrigger } from '../popover';
+import { ScrollFade } from '../scroll-fade';
 import { openFileAtom, treeAtom } from './atoms';
-import { ICON_CLASS } from './constants';
 import { FileIcon, FolderIcon } from './Tree/TreeIcons';
-import type { TreeDataItem } from './types';
-import { findSiblings } from './utils';
+import type { TreeNode } from './types';
 
-export const BreadcrumbPickerItem = ({
-  close,
-  indent,
-  item,
-  onOpenFile,
+/** Files and folders found next to the segment at `depth` of a path. */
+const findSiblings = (
+  tree: TreeNode[],
+  segments: string[],
+  depth: number
+): TreeNode[] => {
+  let nodes = tree;
+
+  for (const segment of segments.slice(0, depth)) {
+    nodes = nodes.find(({ name }) => name === segment)?.children ?? [];
+  }
+
+  return nodes;
+};
+
+const PickerItem = ({
+  depth = 0,
+  node,
+  onOpen,
 }: {
-  close: () => void;
-  indent: number;
-  item: TreeDataItem;
-  onOpenFile: ((item: TreeDataItem) => void) | null;
+  depth?: number;
+  node: TreeNode;
+  onOpen: (path: string) => void;
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
     <>
       <button
-        className="flex w-full items-center gap-1 text-left text-xs hover:bg-accent [&>:first-child]:mr-[-4px]"
+        aria-expanded={node.children ? isExpanded : undefined}
+        className="flex h-7 w-full shrink-0 cursor-pointer items-center gap-2 rounded-lg pr-2 text-left text-text/80 outline-none hover:bg-text/5 hover:text-text focus-visible:bg-text/10"
         onClick={() => {
-          if (item.children) {
-            setIsExpanded((prevExpanded) => !prevExpanded);
-          } else if (onOpenFile) {
-            onOpenFile(item);
-            close();
-          }
+          if (node.children) setIsExpanded((isOpen) => !isOpen);
+          else onOpen(node.path);
         }}
-        style={{ height: 22, paddingLeft: indent * 8 + 2 }}
+        style={{ paddingLeft: depth * 14 + 8 }}
         type="button"
       >
-        {item.children ? (
-          <ChevronRight
-            className={cn(
-              'size-3 shrink-0 transition-transform',
-              isExpanded && 'rotate-90'
-            )}
-          />
+        {node.children ? (
+          <FolderIcon isOpen={isExpanded} name={node.name} />
         ) : (
-          <span className="size-3 shrink-0" />
+          <FileIcon name={node.name} />
         )}
-
-        {item.children ? (
-          <FolderIcon className={ICON_CLASS} name={item.name} />
-        ) : (
-          <FileIcon className={ICON_CLASS} name={item.name} />
-        )}
-
-        <span className="truncate">{item.name}</span>
+        <span className="truncate">{node.name}</span>
       </button>
-
-      {isExpanded && item.children
-        ? item.children.map((child) => (
-            <BreadcrumbPickerItem
-              close={close}
-              indent={indent + 1}
-              item={child}
-              key={child.id}
-              onOpenFile={onOpenFile}
+      {isExpanded
+        ? node.children?.map((child) => (
+            <PickerItem
+              depth={depth + 1}
+              key={child.path}
+              node={child}
+              onOpen={onOpen}
             />
           ))
         : null}
@@ -73,59 +67,74 @@ export const BreadcrumbPickerItem = ({
   );
 };
 
-export const BreadcrumbSegment = ({
+const Segment = ({
   depth,
-  isLast,
-  name,
-  pathParts,
+  segments,
 }: {
   depth: number;
-  isLast: boolean;
-  name: string;
-  pathParts: string[];
+  segments: string[];
 }) => {
   const tree = useAtomValue(treeAtom);
-  const openFileFn = useAtomValue(openFileAtom);
-  const [open, setOpen] = useState(false);
+  const { open } = useAtomValue(openFileAtom);
+  const [isOpen, setIsOpen] = useState(false);
+  const isLast = depth === segments.length - 1;
 
   const siblings = useMemo(
-    () => findSiblings(tree, pathParts, depth),
-    [tree, pathParts, depth]
+    () => (isOpen ? findSiblings(tree, segments, depth) : []),
+    [isOpen, tree, segments, depth]
   );
 
-  if (siblings.length === 0) {
-    return (
-      <BreadcrumbItem>
-        {isLast ? (
-          <BreadcrumbPage>{name}</BreadcrumbPage>
-        ) : (
-          <BreadcrumbLink className="cursor-default">{name}</BreadcrumbLink>
-        )}
-      </BreadcrumbItem>
-    );
-  }
-
   return (
-    <BreadcrumbItem>
-      <Popover onOpenChange={setOpen} open={open}>
-        <PopoverTrigger className="cursor-pointer text-xs hover:text-foreground">
-          {name}
-        </PopoverTrigger>
-        <PopoverContent
-          align="start"
-          className="max-h-64 w-52 gap-0 overflow-y-auto p-0"
-        >
-          {siblings.map((sibling) => (
-            <BreadcrumbPickerItem
-              close={() => setOpen(false)}
-              indent={0}
-              item={sibling}
-              key={sibling.id}
-              onOpenFile={openFileFn}
+    <Popover onOpenChange={setIsOpen} open={isOpen}>
+      <PopoverTrigger
+        aria-current={isLast ? 'page' : undefined}
+        className={cn(
+          'cursor-pointer rounded-md px-1 py-0.5 whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring',
+          isLast && 'text-foreground'
+        )}
+      >
+        {segments[depth]}
+      </PopoverTrigger>
+      <PopoverContent>
+        <ScrollFade className="flex max-h-72 [scrollbar-width:thin] flex-col p-1 text-xs">
+          {siblings.map((node) => (
+            <PickerItem
+              key={node.path}
+              node={node}
+              onOpen={(path) => {
+                open(path);
+                setIsOpen(false);
+              }}
             />
           ))}
-        </PopoverContent>
-      </Popover>
-    </BreadcrumbItem>
+        </ScrollFade>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
+/** Path of a file, where each segment opens the list of its siblings. */
+export const Breadcrumbs = ({ path }: { path: string }) => {
+  const segments = useMemo(() => path.split('/'), [path]);
+
+  return (
+    <nav aria-label="File path" className="shrink-0 border-b" dir="ltr">
+      <ScrollFade
+        className="flex h-8 [scrollbar-width:none] items-center gap-0.5 px-3 text-xs text-muted-foreground"
+        orientation="horizontal"
+      >
+        {segments.map((_, depth) => (
+          <Fragment key={segments.slice(0, depth + 1).join('/')}>
+            {depth > 0 ? (
+              <ChevronRight
+                aria-hidden="true"
+                className="size-3 shrink-0 text-neutral/60"
+              />
+            ) : null}
+            <Segment depth={depth} segments={segments} />
+          </Fragment>
+        ))}
+      </ScrollFade>
+    </nav>
   );
 };

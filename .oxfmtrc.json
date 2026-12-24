@@ -16,7 +16,7 @@
   },
   "sortTailwindcss": {
     "functions": ["cn", "clsx", "cva"],
-    "stylesheet": "./src/ide.css"
+    "stylesheet": "./src/main.css"
   },
   "sortPackageJson": false,
   "ignorePatterns": [

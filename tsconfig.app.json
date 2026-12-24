@@ -4,8 +4,6 @@
     "target": "es2023",
     "ignoreDeprecations": "6.0",
     "paths": {
-      "@/*": ["./src/*"],
-      "idecn": ["./src/components/IDE.tsx"],
       "react": ["./node_modules/preact/compat/"],
       "react/jsx-runtime": ["./node_modules/preact/jsx-runtime"],
       "react/jsx-dev-runtime": ["./node_modules/preact/jsx-dev-runtime"],

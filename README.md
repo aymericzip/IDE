@@ -6,9 +6,10 @@ A web IDE designed to render and browse github repository code directly in your 
 
 ## What it does not do
 
-- Search files
+- Search inside files (`⌘P` finds a file by its name)
 - Edit files
 - Save files
+- Type-check code: files are only highlighted
 
 ## GitHub Authentication
 
@@ -29,6 +30,17 @@ To access private repositories, the IDE requires a GitHub Personal Access Token 
   ```
 
 The token handling logic is implemented in `src/repo-api.ts`.
+
+## Embedding
+
+Frame `https://ide.intlayer.org/<owner>/<repo>` with these optional parameters:
+
+- `file`: path of the file to open. Repeat it, or separate paths with commas, to open several.
+- `theme`: `light` or `dark`. The theme switch is then hidden, as the host page has its own.
+
+## Design
+
+The IDE follows `@intlayer/design-system`: same color tokens (`src/main.css`), same code themes (`src/components/ide/editor/monaco.ts`), and a port of its `ScrollFade` (`src/components/scroll-fade.tsx`).
 
 ## Origin
 

@@ -1,79 +1,78 @@
-import { Command as Cmdk } from 'cmdk';
-import { useSetAtom } from 'jotai';
+import { Command } from 'cmdk';
+import { useAtom, useAtomValue } from 'jotai';
 import { Search } from 'lucide-react';
-import { useMemo } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
+import { fileNameOf } from '../../utils/files';
 import { Dialog, DialogContent } from '../dialog';
-import { quickOpenAtom } from './atoms';
-import { ICON_CLASS } from './constants';
+import { ScrollFade } from '../scroll-fade';
+import { openFileAtom, quickOpenAtom, treeAtom } from './atoms';
+import { flattenFiles, searchFiles } from './searchFiles';
 import { FileIcon } from './Tree/TreeIcons';
-import type { TreeDataItem } from './types';
-import { flattenTree } from './utils';
 
-export const QuickOpenDialog = ({
-  log,
-  onOpenFile,
-  open,
-  tree,
-}: {
-  log: (msg: string) => void;
-  onOpenFile: (item: TreeDataItem) => void;
-  open: boolean;
-  tree: TreeDataItem[];
-}) => {
-  const setOpen = useSetAtom(quickOpenAtom);
-  const flatFiles = useMemo(() => flattenTree(tree), [tree]);
+const FileSearch = ({ onSelect }: { onSelect: (path: string) => void }) => {
+  const tree = useAtomValue(treeAtom);
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
 
-  const onChange = (isOpen: boolean) => {
-    setOpen(isOpen);
-
-    if (!isOpen) {
-      log('Quick open closed');
-    }
-  };
+  const paths = useMemo(() => flattenFiles(tree), [tree]);
+  const results = useMemo(
+    () => searchFiles(paths, deferredQuery),
+    [paths, deferredQuery]
+  );
 
   return (
-    <Dialog onOpenChange={onChange} open={open}>
-      <DialogContent className="overflow-hidden p-0" showCloseButton={false}>
-        <Cmdk className="flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:size-5">
-          <div className="flex items-center border-b px-3">
-            <Search className="mr-2 size-4 shrink-0 opacity-50" />
-            <Cmdk.Input
-              className="flex h-10 w-full bg-transparent py-3 text-xs outline-hidden placeholder:text-muted-foreground"
-              placeholder="Search files..."
-            />
-          </div>
-          <Cmdk.List className="max-h-[300px] overflow-x-hidden overflow-y-auto">
-            <Cmdk.Empty className="py-6 text-center text-xs">
-              No files found
-            </Cmdk.Empty>
-            {flatFiles.map((file) => {
-              const parentPath = file.path.includes('/')
-                ? file.path.slice(0, file.path.lastIndexOf('/'))
-                : '';
+    <Command label="Search files" shouldFilter={false}>
+      <div className="flex items-center gap-3 border-b px-4">
+        <Search aria-hidden="true" className="size-4 shrink-0 text-neutral" />
+        <Command.Input
+          className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          onValueChange={setQuery}
+          placeholder="Search files…"
+          value={query}
+        />
+      </div>
+      <ScrollFade className="max-h-80 [scrollbar-width:thin] p-2">
+        <Command.List>
+          <Command.Empty className="py-6 text-center text-xs text-muted-foreground">
+            No files found
+          </Command.Empty>
+          {results.map((path) => {
+            const name = fileNameOf(path);
 
-              return (
-                <Cmdk.Item
-                  className="relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-xs outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
-                  key={file.id}
-                  onSelect={() => {
-                    log(`Quick open: ${file.name}`);
-                    onOpenFile(file);
-                    setOpen(false);
-                  }}
-                  value={`${file.name} ${file.path}`}
-                >
-                  <FileIcon className={ICON_CLASS} name={file.name} />
-                  <span className="shrink-0 truncate">{file.name}</span>
-                  {parentPath ? (
-                    <span className="min-w-0 truncate text-xs text-muted-foreground">
-                      {parentPath}
-                    </span>
-                  ) : null}
-                </Cmdk.Item>
-              );
-            })}
-          </Cmdk.List>
-        </Cmdk>
+            return (
+              <Command.Item
+                className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-xs text-text/80 select-none data-[selected=true]:bg-text/10 data-[selected=true]:text-text"
+                key={path}
+                onSelect={() => onSelect(path)}
+                value={path}
+              >
+                <FileIcon name={name} />
+                <span className="shrink-0">{name}</span>
+                <span className="min-w-0 truncate text-muted-foreground">
+                  {path.slice(0, -name.length - 1)}
+                </span>
+              </Command.Item>
+            );
+          })}
+        </Command.List>
+      </ScrollFade>
+    </Command>
+  );
+};
+
+export const QuickOpenDialog = () => {
+  const [isOpen, setIsOpen] = useAtom(quickOpenAtom);
+  const { open } = useAtomValue(openFileAtom);
+
+  return (
+    <Dialog onOpenChange={setIsOpen} open={isOpen}>
+      <DialogContent aria-label="Search files">
+        <FileSearch
+          onSelect={(path) => {
+            open(path);
+            setIsOpen(false);
+          }}
+        />
       </DialogContent>
     </Dialog>
   );

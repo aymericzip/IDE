@@ -1,0 +1,68 @@
+/* Monaco outlines its hidden textarea and widgets on focus. */
+.monaco-editor,
+.monaco-editor :focus,
+.monaco-editor :focus-visible {
+  outline: none;
+}
+
+.monaco-editor .find-widget,
+.monaco-menu-container .monaco-menu {
+  border-radius: var(--radius);
+}
+
+/* Dockview, reduced to the tab strip of the design system. */
+.ide-dockview {
+  --dv-activegroup-visiblepanel-tab-background-color: transparent;
+  --dv-activegroup-visiblepanel-tab-color: inherit;
+  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-activegroup-hiddenpanel-tab-color: inherit;
+  --dv-inactivegroup-visiblepanel-tab-background-color: transparent;
+  --dv-inactivegroup-visiblepanel-tab-color: inherit;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-inactivegroup-hiddenpanel-tab-color: inherit;
+  --dv-tabs-and-actions-container-background-color: transparent;
+  --dv-tabs-and-actions-container-height: 2.5rem;
+  --dv-tabs-and-actions-container-font-size: 0.75rem;
+  --dv-group-view-background-color: transparent;
+  --dv-separator-border: var(--border);
+  --dv-tab-divider-color: transparent;
+  --dv-drag-over-background-color: color-mix(
+    in oklch,
+    var(--foreground) 8%,
+    transparent
+  );
+  --dv-drag-over-border-color: color-mix(
+    in oklch,
+    var(--foreground) 30%,
+    transparent
+  );
+  --dv-tab-margin: 0;
+  --dv-border-radius: 0;
+  --dv-active-sash-color: transparent;
+  --dv-sash-color: transparent;
+  --dv-scrollbar-background-color: transparent;
+}
+
+.ide-dockview .dv-tabs-and-actions-container {
+  border-bottom: 1px solid var(--border);
+}
+
+.ide-dockview .dv-tabs-container {
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ide-dockview .dv-tab {
+  padding: 0;
+  background: transparent;
+  outline-offset: -2px;
+}
+
+.ide-dockview .dv-tab.dv-active-tab {
+  box-shadow: inset 0 -1px 0 var(--foreground);
+}
+
+.ide-dockview .dv-watermark {
+  background: transparent;
+}

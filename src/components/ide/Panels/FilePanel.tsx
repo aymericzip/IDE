@@ -1,203 +1,137 @@
-import { Editor } from '@monaco-editor/react';
 import type { IDockviewPanelProps } from 'dockview-react';
-import { useSetAtom } from 'jotai';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useTheme } from '../../../providers';
+import type { ComponentType } from 'react';
+import { useEffect, useState } from 'react';
+import { imageMediaTypeOf, isBinaryPath } from '../../../utils/files';
+import { Loader } from '../../loader';
+import { Breadcrumbs } from '../Breadcrumbs';
 import {
-  Breadcrumb,
-  BreadcrumbList,
-  BreadcrumbSeparator,
-} from '../../breadcrumb';
-import { cn } from '../../lib/utils';
-import { Skeleton } from '../../skeleton';
-import { activeFileInfoAtom, cursorAtom } from '../atoms';
-import { BreadcrumbSegment } from '../Breadcrumbs';
-import { CENTER, EDITOR_OPTIONS, VIRTUAL_PREFIX } from '../constants';
-import { ensureLanguage, monoFont, shikiSetup } from '../utils';
+  EDITOR_FONT_SIZE,
+  EDITOR_GUTTER_WIDTH,
+  EDITOR_LINE_HEIGHT,
+  EDITOR_PADDING_TOP,
+} from '../editor/editorMetrics';
+import { languageOf } from '../languages';
+import type { PanelParams } from '../types';
+import { PanelMessage } from './PanelMessage';
 
 /** Lines beyond this cannot be on screen, and the preview is discarded anyway. */
-const PREVIEW_LINES = 200;
+const PREVIEW_LINES = 100;
+
+type CodeEditorComponent = ComponentType<{
+  content: string;
+  isActive: boolean;
+  path: string;
+}>;
+
+/** Editor and grammar of `path`, fetched the first time a file needs them. */
+const loadCodeEditor = async (path: string): Promise<CodeEditorComponent> => {
+  const [{ CodeEditor }, { ensureLanguage }] = await Promise.all([
+    import('../editor/CodeEditor'),
+    import('../editor/monaco'),
+  ]);
+  await ensureLanguage(languageOf(path));
+  return CodeEditor;
+};
 
 /**
- * Monaco and its grammars take seconds to boot on a slow connection. Painting
- * the raw text first means the file is readable long before the editor mounts,
- * with metrics close enough that the swap is not jarring.
+ * Monaco takes a moment to boot on a slow connection. Painting the raw text
+ * first means the file is readable long before the editor mounts, with metrics
+ * close enough that the swap is not jarring.
  */
-const CodePreview = ({ code }: { code: string }) => (
+const CodePreview = ({ content }: { content: string }) => (
   <pre
-    className="flex-1 overflow-hidden py-1 pl-[62px] text-foreground"
+    className="h-full overflow-hidden font-mono text-foreground"
+    dir="ltr"
     style={{
-      fontFamily: monoFont() || 'ui-monospace, monospace',
-      fontSize: 12,
-      letterSpacing: -0.8,
-      lineHeight: 1.5,
+      fontSize: EDITOR_FONT_SIZE,
+      lineHeight: EDITOR_LINE_HEIGHT,
+      paddingLeft: EDITOR_GUTTER_WIDTH,
+      paddingTop: EDITOR_PADDING_TOP,
     }}
   >
-    {code.split('\n').slice(0, PREVIEW_LINES).join('\n')}
+    {content.split('\n', PREVIEW_LINES).join('\n')}
   </pre>
 );
 
+const CodeView = ({
+  content,
+  isActive,
+  path,
+}: {
+  content: string;
+  isActive: boolean;
+  path: string;
+}) => {
+  const [editor, setEditor] = useState<{ Component: CodeEditorComponent }>();
+
+  useEffect(() => {
+    let isAlive = true;
+    loadCodeEditor(path)
+      .then((Component) => {
+        if (isAlive) setEditor({ Component });
+      })
+      .catch((error: unknown) => {
+        // The preview stays on screen, so the file can still be read.
+        console.error('Failed to load the editor', error);
+      });
+    return () => {
+      isAlive = false;
+    };
+  }, [path]);
+
+  return editor ? (
+    <editor.Component content={content} isActive={isActive} path={path} />
+  ) : (
+    <CodePreview content={content} />
+  );
+};
+
 export const FilePanel = ({
   api,
-  params,
-}: IDockviewPanelProps<{
-  content: string;
-  editorOptions?: Record<string, unknown>;
-  language: string;
-  loading?: ReactNode;
-  theme?: string | { dark: string; light: string };
-}>) => {
-  const editorRef = useRef<null | any>(null);
-  const isVirtual = api.id.startsWith(VIRTUAL_PREFIX);
-  const [content, setContent] = useState(params.content);
-  const [language, setLanguage] = useState(params.language);
-  const [loadingState, setLoadingState] = useState(params.loading);
-  const [editorOpts, setEditorOpts] = useState(params.editorOptions);
-  const [ready, setReady] = useState(!shikiSetup);
-  const { resolvedTheme } = useTheme();
-  const isDarkMode = resolvedTheme !== 'light';
+  params: { content, hasFailed, path },
+}: IDockviewPanelProps<PanelParams>) => {
+  const [isActive, setIsActive] = useState(api.isActive);
 
   useEffect(() => {
-    if (shikiSetup) {
-      shikiSetup
-        .then(() => ensureLanguage(language))
-        .then(() => setReady(true))
-        .catch(() => setReady(true));
-    }
-  }, [language]);
-
-  useEffect(() => {
-    const disposable = api.onDidParametersChange((event) => {
-      const parameters = event;
-
-      if (parameters.content !== undefined) {
-        setContent(parameters.content);
-        setLoadingState(undefined);
-
-        if (isVirtual) {
-          requestAnimationFrame(() => {
-            const lineCount = (parameters.content ?? '').split('\n').length;
-            editorRef.current?.revealLine(lineCount);
-          });
-        }
-      }
-
-      if (parameters.language !== undefined) {
-        setLanguage(parameters.language);
-      }
-
-      if (parameters.loading !== undefined) {
-        setLoadingState(parameters.loading);
-      }
-
-      if (parameters.editorOptions !== undefined) {
-        setEditorOpts(parameters.editorOptions);
-      }
-    });
-
-    return () => disposable.dispose();
-  }, [api, isVirtual]);
-
-  const setCursor = useSetAtom(cursorAtom);
-  const setFileInfo = useSetAtom(activeFileInfoAtom);
-
-  useEffect(() => {
-    if (api.isActive) {
-      setFileInfo({ language, path: api.id });
-    }
-
-    const disposable = api.onDidActiveChange((event) => {
-      if (event.isActive) {
-        setFileInfo({ language, path: api.id });
-      }
-    });
-
-    return () => disposable.dispose();
-  }, [api, language, setFileInfo]);
-
-  if (loadingState || (!ready && !content)) {
-    return (
-      <div className="flex h-full flex-col gap-2 p-4">
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-4 w-1/2" />
-        <Skeleton className="h-4 w-2/3" />
-      </div>
+    setIsActive(api.isActive);
+    const subscription = api.onDidActiveChange((event) =>
+      setIsActive(event.isActive)
     );
-  }
+    return () => subscription.dispose();
+  }, [api]);
 
-  if (!content) {
-    return (
-      <div className={cn(CENTER, 'text-xs text-muted-foreground')}>
-        Empty file
-      </div>
-    );
-  }
-
-  const pathParts = api.id.split('/');
+  const renderContent = () => {
+    if (isBinaryPath(path)) {
+      return <PanelMessage>This binary file cannot be displayed</PanelMessage>;
+    }
+    if (hasFailed) {
+      return (
+        <PanelMessage>
+          This file could not be loaded. It may not exist, or GitHub is limiting
+          requests.
+        </PanelMessage>
+      );
+    }
+    if (content === undefined) return <Loader />;
+    if (content === '') return <PanelMessage>This file is empty</PanelMessage>;
+    if (imageMediaTypeOf(path)) {
+      return (
+        <div className="flex h-full items-center justify-center p-4">
+          <img
+            alt={path}
+            className="max-h-full max-w-full object-contain"
+            src={content}
+          />
+        </div>
+      );
+    }
+    return <CodeView content={content} isActive={isActive} path={path} />;
+  };
 
   return (
     <div className="flex h-full flex-col">
-      <Breadcrumb className="border-b border-border px-3 py-1">
-        <BreadcrumbList className="flex-nowrap gap-1 text-xs sm:gap-1">
-          {pathParts.flatMap((part, index) => {
-            const items: ReactNode[] = [];
-
-            if (index > 0) {
-              items.push(<BreadcrumbSeparator key={`sep-${part}`} />);
-            }
-
-            items.push(
-              <BreadcrumbSegment
-                depth={index}
-                isLast={index === pathParts.length - 1}
-                key={part}
-                name={part}
-                pathParts={pathParts}
-              />
-            );
-
-            return items;
-          })}
-        </BreadcrumbList>
-      </Breadcrumb>
-      {ready ? (
-        <Editor
-          className="flex-1"
-          language={language}
-          onMount={(editor) => {
-            editorRef.current = editor;
-
-            const updateCursor = () => {
-              const position = editor.getPosition();
-
-              if (position) {
-                setCursor({ col: position.column, line: position.lineNumber });
-              }
-            };
-
-            updateCursor();
-
-            editor.onDidChangeCursorPosition(updateCursor);
-            api.onDidDimensionsChange(() => editor.layout());
-          }}
-          options={{
-            ...EDITOR_OPTIONS,
-            fontFamily: monoFont() || undefined,
-            ...editorOpts,
-          }}
-          path={api.id}
-          theme={
-            typeof params.theme === 'string'
-              ? params.theme
-              : isDarkMode
-                ? (params.theme?.dark ?? 'dark-plus')
-                : (params.theme?.light ?? 'light-plus')
-          }
-          value={content}
-        />
-      ) : (
-        <CodePreview code={content} />
-      )}
+      <Breadcrumbs path={path} />
+      <div className="min-h-0 flex-1">{renderContent()}</div>
     </div>
   );
 };
