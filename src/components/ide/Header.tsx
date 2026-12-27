@@ -1,7 +1,7 @@
 import { SiGithub } from '@icons-pack/react-simple-icons';
 import { useSetAtom } from 'jotai';
 import { PanelLeft, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTheme } from '../../providers';
 import { repoFromInput } from '../../url-utils';
 import { cn } from '../../utils/cn';
@@ -12,6 +12,48 @@ import { quickOpenAtom } from './atoms';
 const SEARCH_SHORTCUT = /mac|iphone|ipad/i.test(navigator.userAgent)
   ? '⌘ P'
   : 'Ctrl P';
+
+/** Asks for the repository to open, when the address names none. */
+const RepoForm = ({ onSubmit }: { onSubmit: (repo: string) => void }) => {
+  const [input, setInput] = useState('');
+  const [isInvalid, setIsInvalid] = useState(false);
+
+  const submit = () => {
+    const repo = repoFromInput(input);
+    setIsInvalid(!repo);
+    if (repo) onSubmit(repo);
+  };
+
+  return (
+    <form
+      className="flex min-w-0 flex-1 items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <input
+        aria-invalid={isInvalid}
+        aria-label="GitHub repository"
+        autoComplete="off"
+        className="h-8 w-full max-w-md min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-xs font-medium text-text transition-colors outline-none [corner-shape:squircle] placeholder:text-muted-foreground hover:border-text/15 focus:border-text/40 aria-invalid:border-error supports-[corner-shape:squircle]:rounded-xl"
+        onChange={(event) => {
+          setInput(event.currentTarget.value);
+          setIsInvalid(false);
+        }}
+        placeholder="owner/repo or GitHub URL"
+        spellcheck={false}
+        type="text"
+        value={input}
+      />
+      {isInvalid ? (
+        <p className="shrink-0 text-xs text-error max-md:sr-only" role="alert">
+          Enter owner/repo or a GitHub URL
+        </p>
+      ) : null}
+    </form>
+  );
+};
 
 type HeaderProps = {
   /** Whether the file tree is on screen, and so can be searched or hidden. */
@@ -31,18 +73,6 @@ export const Header = ({
 }: HeaderProps) => {
   const { isHostControlled } = useTheme();
   const setQuickOpen = useSetAtom(quickOpenAtom);
-  const [input, setInput] = useState(repo ?? '');
-  const [isInvalid, setIsInvalid] = useState(false);
-
-  useEffect(() => setInput(repo ?? ''), [repo]);
-
-  const submit = () => {
-    const nextRepo = repoFromInput(input);
-    setIsInvalid(!nextRepo);
-    if (!nextRepo) return;
-    setInput(nextRepo);
-    if (nextRepo !== repo) onRepoChange(nextRepo);
-  };
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2">
@@ -54,36 +84,16 @@ export const Header = ({
         label="Toggle sidebar"
         onClick={onToggleSidebar}
       />
-      <form
-        className="flex min-w-0 flex-1 items-center gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        <input
-          aria-invalid={isInvalid}
-          aria-label="GitHub repository"
-          autoComplete="off"
-          className="h-8 w-full max-w-md min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-xs font-medium text-text transition-colors outline-none [corner-shape:squircle] placeholder:text-muted-foreground hover:border-text/15 focus:border-text/40 aria-invalid:border-error supports-[corner-shape:squircle]:rounded-xl"
-          onChange={(event) => {
-            setInput(event.currentTarget.value);
-            setIsInvalid(false);
-          }}
-          placeholder="owner/repo or GitHub URL"
-          spellcheck={false}
-          type="text"
-          value={input}
-        />
-        {isInvalid ? (
-          <p
-            className="shrink-0 text-xs text-error max-md:sr-only"
-            role="alert"
-          >
-            Enter owner/repo or a GitHub URL
-          </p>
-        ) : null}
-      </form>
+      {repo ? (
+        <p
+          className="min-w-0 flex-1 truncate px-2 text-xs font-medium text-text"
+          title={repo}
+        >
+          {repo}
+        </p>
+      ) : (
+        <RepoForm onSubmit={onRepoChange} />
+      )}
       {isReady ? (
         <button
           aria-label="Search files"
