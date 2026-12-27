@@ -6,6 +6,6 @@ export const Loader = () => (
     aria-label="Loading"
     className="flex size-full items-center justify-center"
   >
-    <Spinner className="size-10" />
+    <Spinner className="size-10 max-h-full max-w-full" />
   </output>
 );
