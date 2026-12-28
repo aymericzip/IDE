@@ -3,16 +3,20 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const ogDevPlugin = (): Plugin => ({
-  name: 'og-image-dev-server',
+/** Serves the `/api` routes of `server.ts` in development. */
+const apiDevPlugin = (): Plugin => ({
+  name: 'api-dev-server',
   configureServer(server) {
     server.middlewares.use(async (req, res, next) => {
-      if (!req.url?.startsWith('/api/og')) {
+      const isRepo = req.url?.startsWith('/api/repo/');
+      if (!req.url || !(isRepo || req.url.startsWith('/api/og'))) {
         return next();
       }
 
       try {
-        const { handleOgRequest } = await import('./server/og/ogHandler');
+        const handleRequest = isRepo
+          ? (await import('./server/repo/repoHandler')).handleRepoRequest
+          : (await import('./server/og/ogHandler')).handleOgRequest;
         const host = req.headers.host ?? 'localhost:5173';
         const protocol = req.headers['x-forwarded-proto'] ?? 'http';
         const requestUrl = new URL(req.url, `${protocol}://${host}`);
@@ -22,7 +26,7 @@ const ogDevPlugin = (): Plugin => ({
           headers: req.headers as Record<string, string>,
         });
 
-        const webRes = await handleOgRequest(webReq);
+        const webRes = await handleRequest(webReq);
 
         res.statusCode = webRes.status;
         webRes.headers.forEach((val, key) => {
@@ -37,7 +41,7 @@ const ogDevPlugin = (): Plugin => ({
         const buf = await webRes.arrayBuffer();
         res.end(Buffer.from(buf));
       } catch (e) {
-        console.error('Error handling /api/og in dev:', e);
+        console.error('Error handling /api in dev:', e);
         next();
       }
     });
@@ -69,7 +73,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     preact(),
     tailwindcss(),
-    ogDevPlugin(),
+    apiDevPlugin(),
     ...(command === 'build'
       ? [
           VitePWA({
@@ -111,8 +115,23 @@ export default defineConfig(({ command }) => ({
                   },
                 },
                 {
-                  // jsdelivr repo trees and file contents
-                  urlPattern: /^https:\/\/(cdn|data)\.jsdelivr\.net\/.*/i,
+                  // Repo trees and file contents, from this server
+                  urlPattern: ({ sameOrigin, url }) =>
+                    sameOrigin && url.pathname.startsWith('/api/repo/'),
+                  handler: 'StaleWhileRevalidate',
+                  options: {
+                    cacheName: 'repo-content-cache',
+                    expiration: {
+                      maxEntries: 500,
+                      maxAgeSeconds: 7 * 24 * 60 * 60, // 7 days
+                    },
+                    cacheableResponse: { statuses: [200] },
+                  },
+                },
+                {
+                  // The same from jsdelivr, when this server cannot answer
+                  urlPattern:
+                    /^https:\/\/(cdn\.jsdelivr\.net|data\.jsdelivr\.com)\/.*/i,
                   handler: 'StaleWhileRevalidate',
                   options: {
                     cacheName: 'jsdelivr-cdn-cache',

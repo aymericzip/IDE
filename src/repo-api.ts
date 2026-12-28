@@ -123,7 +123,27 @@ const treeFromJsdelivr = (files: JsdelivrFile[], parent = ''): TreeNode[] =>
     })
     .toSorted(byFolderThenName);
 
+/** Answer of this app's own cache (`server/repo`), `null` if unreachable. */
+const fetchCached = async (
+  kind: 'file' | 'tree',
+  path: string
+): Promise<Response | null> => {
+  try {
+    return await fetch(`/api/repo/${kind}/${path}`);
+  } catch {
+    return null;
+  }
+};
+
 export const fetchTree = async (repo: string): Promise<TreeNode[]> => {
+  if (!githubToken) {
+    const cached = await fetchCached('tree', repo);
+    if (cached?.ok) {
+      const { tree } = (await cached.json()) as { tree: GithubTreeItem[] };
+      if (tree.length) return treeFromGithub(tree);
+    }
+  }
+
   const branch = await getDefaultBranch(repo);
 
   if (githubToken) {
@@ -162,11 +182,20 @@ const fetchRawFile = async (
     console.error(`GitHub answered ${response.status} for ${path}`);
   }
 
-  // jsDelivr resolves the default branch by itself.
-  const response = await fetch(
-    `https://cdn.jsdelivr.net/gh/${repo}/${encodedPath}`
-  );
-  return response.ok ? response : null;
+  const cached = await fetchCached('file', `${repo}/${encodedPath}`);
+  if (cached?.ok) return cached;
+  if (cached?.status === 404) return null;
+
+  // Both resolve the default branch by themselves, and either may refuse:
+  // jsDelivr can answer a bot challenge, and GitHub limits requests per visitor.
+  for (const url of [
+    `https://cdn.jsdelivr.net/gh/${repo}/${encodedPath}`,
+    `https://raw.githubusercontent.com/${repo}/HEAD/${encodedPath}`,
+  ]) {
+    const response = await fetch(url).catch(() => null);
+    if (response?.ok) return response;
+  }
+  return null;
 };
 
 const toDataUrl = (blob: Blob): Promise<string> =>

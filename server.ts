@@ -3,6 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { serve } from 'bun';
 import { handleOgRequest } from './server/og/ogHandler';
+import { handleRepoRequest, isRepoRequest } from './server/repo/repoHandler';
 import { renderRepoHtml } from './server/seo/renderSeoHead';
 import { getRepoMeta } from './server/seo/repoMeta';
 
@@ -318,11 +319,17 @@ const repoFromPathname = (pathname: string): string | null => {
 
 serve({
   port: Number(process.env.PORT ?? 3000),
-  async fetch(req) {
+  async fetch(req, server) {
     const url = new URL(req.url);
 
     if (url.pathname === '/api/og') {
       return handleOgRequest(req);
+    }
+
+    if (isRepoRequest(url.pathname)) {
+      // The tree of a large repository outlasts the default 10 s idle timeout.
+      server.timeout(req, 120);
+      return handleRepoRequest(req);
     }
 
     if (!READABLE_METHODS.has(req.method)) {
