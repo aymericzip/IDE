@@ -1,17 +1,14 @@
-import { SiGithub } from '@icons-pack/react-simple-icons';
 import { useSetAtom } from 'jotai';
-import { PanelLeft, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useTheme } from '../../providers';
 import { repoFromInput } from '../../url-utils';
-import { cn } from '../../utils/cn';
+import { isApplePlatform } from '../../utils/platform';
 import { Button, iconButtonClass } from '../button';
+import { GitHubLogo, PanelLeftClose, PanelLeftOpen, Search } from '../icons';
 import { ThemeSwitcher } from '../theme-switcher';
 import { quickOpenAtom } from './atoms';
 
-const SEARCH_SHORTCUT = /mac|iphone|ipad/i.test(navigator.userAgent)
-  ? '⌘ P'
-  : 'Ctrl P';
+const SEARCH_SHORTCUT = isApplePlatform ? '⌘ P' : 'Ctrl P';
 
 /** Asks for the repository to open, when the address names none. */
 const RepoForm = ({ onSubmit }: { onSubmit: (repo: string) => void }) => {
@@ -80,7 +77,7 @@ export const Header = ({
         aria-pressed={isSidebarOpen}
         className="disabled:opacity-50"
         disabled={!isReady}
-        Icon={PanelLeft}
+        Icon={isSidebarOpen ? PanelLeftClose : PanelLeftOpen}
         label="Toggle sidebar"
         onClick={onToggleSidebar}
       />
@@ -101,7 +98,7 @@ export const Header = ({
           onClick={() => setQuickOpen(true)}
           type="button"
         >
-          <Search aria-hidden="true" className="size-4 shrink-0" />
+          <Search className="size-4 shrink-0" />
           <span className="max-md:hidden">Search files…</span>
           <kbd className="ml-auto rounded-md border px-1 font-sans max-md:hidden">
             {SEARCH_SHORTCUT}
@@ -111,13 +108,13 @@ export const Header = ({
       {repo ? (
         <a
           aria-label="Open on GitHub"
-          className={cn(iconButtonClass)}
+          className={iconButtonClass}
           href={`https://github.com/${repo}`}
           rel="noopener noreferrer nofollow"
           target="_blank"
           title="Open on GitHub"
         >
-          <SiGithub aria-hidden="true" size={18} />
+          <GitHubLogo className="size-4.5" />
         </a>
       ) : null}
       {isHostControlled ? null : <ThemeSwitcher />}

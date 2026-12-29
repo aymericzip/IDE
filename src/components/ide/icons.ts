@@ -1,4 +1,4 @@
-import type { IconManifest } from './types';
+import { type IconManifest, undecoratedFolderName } from './iconManifest';
 
 let iconManifest: IconManifest | null = null;
 
@@ -98,8 +98,9 @@ export const resolveFolderIcon = (
   if (!iconManifest) return '';
 
   const name = folderName.toLowerCase();
+  const { folder, folderNames } = iconManifest;
+  const icon =
+    folderNames[name] ?? folderNames[undecoratedFolderName(name)] ?? folder;
 
-  return isOpen
-    ? (iconManifest.folderNamesExpanded[name] ?? iconManifest.folderExpanded)
-    : (iconManifest.folderNames[name] ?? iconManifest.folder);
+  return isOpen ? `${icon}-open` : icon;
 };

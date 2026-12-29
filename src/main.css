@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import 'tw-animate-css';
+@import './components/icons/icons.css';
 
 @source "./**/*.{ts,tsx}";
 

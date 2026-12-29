@@ -21,6 +21,7 @@ USER bun
 # Copy compiled assets, server code, and node_modules
 COPY --from=builder --chown=bun:bun /app/node_modules ./node_modules
 COPY --from=builder --chown=bun:bun /app/server ./server
+COPY --from=builder --chown=bun:bun /app/shared ./shared
 COPY --from=builder --chown=bun:bun /app/dist ./dist
 COPY --from=builder --chown=bun:bun /app/server.ts ./
 

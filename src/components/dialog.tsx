@@ -1,21 +1,41 @@
-import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
-import type { BaseUIProps } from '../utils/base-ui-props';
+import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { cn } from '../utils/cn';
 import { floatingSurfaceClass } from './surface';
 
-export const Dialog = DialogPrimitive.Root;
+type DialogProps = {
+  children: ReactNode;
+  label: string;
+  onClose: () => void;
+};
 
-export const DialogContent = (
-  props: Omit<BaseUIProps<DialogPrimitive.Popup.Props>, 'className'>
-) => (
-  <DialogPrimitive.Portal>
-    <DialogPrimitive.Backdrop className="fixed inset-0 isolate z-50 bg-black/20 duration-100 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0" />
-    <DialogPrimitive.Popup
+/** Modal dialog, open for as long as it is rendered. */
+export const Dialog = ({ children, label, onClose }: DialogProps) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    // Gives the focus back, which removing the element alone does not.
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape closes a native dialog
+    <dialog
+      aria-label={label}
       className={cn(
-        'fixed top-[12dvh] left-1/2 z-50 w-full max-w-[min(36rem,calc(100%-2rem))] -translate-x-1/2 overflow-hidden',
+        'top-[12dvh] mx-auto w-full max-w-[min(36rem,calc(100%-2rem))] overflow-hidden backdrop:bg-black/20',
         floatingSurfaceClass
       )}
-      {...props}
-    />
-  </DialogPrimitive.Portal>
-);
+      onClick={(event) => {
+        // The content covers the dialog: only its backdrop is clicked directly.
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onClose={onClose}
+      ref={dialogRef}
+    >
+      {children}
+    </dialog>
+  );
+};

@@ -1,12 +1,12 @@
-import { MoonIcon, SunIcon } from 'lucide-react';
 import { type Theme, useTheme } from '../providers';
 import { replaceSearchParam } from '../url-utils';
 import { cn } from '../utils/cn';
+import { type IconComponent, Moon, Sun } from './icons';
 
 const CHOICES = [
-  { Icon: SunIcon, label: 'Light mode', value: 'light' },
-  { Icon: MoonIcon, label: 'Dark mode', value: 'dark' },
-] as const satisfies { Icon: unknown; label: string; value: Theme }[];
+  { Icon: Sun, label: 'Light mode', value: 'light' },
+  { Icon: Moon, label: 'Dark mode', value: 'dark' },
+] as const satisfies { Icon: IconComponent; label: string; value: Theme }[];
 
 /** Same look as the `SwitchSelector` of `@intlayer/design-system`. */
 export const ThemeSwitcher = () => {
@@ -40,7 +40,7 @@ export const ThemeSwitcher = () => {
             type="radio"
             value={value}
           />
-          <Icon aria-hidden="true" size={14} />
+          <Icon className="size-3.5" />
         </label>
       ))}
     </fieldset>

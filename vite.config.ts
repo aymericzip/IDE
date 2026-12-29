@@ -87,7 +87,7 @@ export default defineConfig(({ command }) => ({
               globPatterns: [
                 'index.html',
                 'fonts/*.woff2',
-                'assets/{index,Workspace,vendor-core,vendor-ui}-*.{js,css}',
+                'assets/{index,Workspace,vendor-core,vendor-dockview}-*.{js,css}',
               ],
               runtimeCaching: [
                 {
@@ -171,39 +171,14 @@ export default defineConfig(({ command }) => ({
     modulePreload: { polyfill: false },
     assetsInlineLimit: 4096,
     rollupOptions: {
-      // react-resizable-panels feature-detects React 19.2's `Activity`, which
-      // preact/compat lacks; it falls back to "keep-mounted" at runtime.
-      onLog(level, log, handler) {
-        if (
-          log.code === 'IMPORT_IS_UNDEFINED' &&
-          log.message.includes('Activity') &&
-          log.id?.includes('react-resizable-panels')
-        ) {
-          return;
-        }
-        handler(level, log);
-      },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
             // Grammars, themes and the engine keep their own on-demand chunks.
             if (id.includes('shiki')) return;
             if (id.includes('monaco-editor')) return 'vendor-monaco';
-            if (
-              id.includes('dockview') ||
-              id.includes('@base-ui') ||
-              id.includes('cmdk') ||
-              id.includes('lucide-react') ||
-              id.includes('react-resizable-panels') ||
-              id.includes('sonner')
-            ) {
-              return 'vendor-ui';
-            }
-            if (
-              id.includes('preact') ||
-              id.includes('jotai') ||
-              id.includes('@tanstack/react-hotkeys')
-            ) {
+            if (id.includes('dockview')) return 'vendor-dockview';
+            if (id.includes('preact') || id.includes('jotai')) {
               return 'vendor-core';
             }
           }

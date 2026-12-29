@@ -4,6 +4,10 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateManifest, type Manifest } from 'material-icon-theme';
+import {
+  type IconManifest,
+  undecoratedFolderName,
+} from '../src/components/ide/iconManifest';
 
 const require = createRequire(import.meta.url);
 const packJson = require.resolve('material-icon-theme/package.json');
@@ -15,16 +19,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 /** Icon names are used verbatim in `/icons/<name>.svg` request paths. */
 const SAFE_NAME = /^[a-zA-Z0-9._-]+$/;
 
-type IconManifest = {
-  file: string;
-  fileExtensions: Record<string, string>;
-  fileNames: Record<string, string>;
-  folder: string;
-  folderExpanded: string;
-  folderNames: Record<string, string>;
-  folderNamesExpanded: Record<string, string>;
-  languageIds: Record<string, string>;
-};
+/** Suffix of the open variant of every folder icon. */
+const OPEN_SUFFIX = '-open';
 
 const collectIconNames = (m: IconManifest): Set<string> => {
   const names = new Set<string>();
@@ -32,16 +28,38 @@ const collectIconNames = (m: IconManifest): Set<string> => {
   for (const value of [
     m.file,
     m.folder,
-    m.folderExpanded,
     ...Object.values(m.fileExtensions),
     ...Object.values(m.fileNames),
     ...Object.values(m.folderNames),
-    ...Object.values(m.folderNamesExpanded),
     ...Object.values(m.languageIds),
   ])
     if (value) names.add(value);
 
+  for (const folder of [m.folder, ...Object.values(m.folderNames)])
+    names.add(`${folder}${OPEN_SUFFIX}`);
+
   return names;
+};
+
+/**
+ * The theme lists each folder as `src`, `.src`, `_src`, `-src` and `__src__`,
+ * with a closed and an open icon. The IDE works out both, which leaves a third
+ * of the names to download.
+ */
+const compactFolders = ({
+  folderNames = {},
+  folderNamesExpanded = {},
+}: Manifest): Record<string, string> => {
+  for (const [name, icon] of Object.entries(folderNames))
+    if (folderNamesExpanded[name] !== `${icon}${OPEN_SUFFIX}`)
+      throw new Error(`Unexpected open icon for the folder "${name}"`);
+
+  return Object.fromEntries(
+    Object.entries(folderNames).filter(([name, icon]) => {
+      const plainName = undecoratedFolderName(name);
+      return plainName === name || folderNames[plainName] !== icon;
+    })
+  );
 };
 
 const main = () => {
@@ -52,9 +70,7 @@ const main = () => {
     fileExtensions: manifest.fileExtensions ?? {},
     fileNames: manifest.fileNames ?? {},
     folder: manifest.folder!,
-    folderExpanded: manifest.folderExpanded!,
-    folderNames: manifest.folderNames ?? {},
-    folderNamesExpanded: manifest.folderNamesExpanded ?? {},
+    folderNames: compactFolders(manifest),
     languageIds: manifest.languageIds ?? {},
   };
 
@@ -86,13 +102,12 @@ const main = () => {
     payload.fileExtensions,
     payload.fileNames,
     payload.folderNames,
-    payload.folderNamesExpanded,
     payload.languageIds,
   ])
     for (const [key, name] of Object.entries(map))
       if (!available.has(name)) delete map[key];
 
-  for (const name of [payload.file, payload.folder, payload.folderExpanded])
+  for (const name of [payload.file, payload.folder])
     if (!available.has(name)) {
       throw new Error(`Default icon "${name}" is missing from the theme`);
     }

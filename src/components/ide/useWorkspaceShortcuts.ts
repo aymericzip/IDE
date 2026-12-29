@@ -1,35 +1,31 @@
-import { useHotkeys } from '@tanstack/react-hotkeys';
 import type { DockviewApi } from 'dockview-react';
 import { useSetAtom } from 'jotai';
 import type { RefObject } from 'react';
 import { useEffect, useRef } from 'react';
+import { isApplePlatform } from '../../utils/platform';
 import { fontSizeAtom, quickOpenAtom, wordWrapAtom } from './atoms';
 import { splitPanel } from './splitPanel';
 
 /**
- * Bindings on Option/Alt, matched on the physical key: on macOS the character
- * typed with Option held is a symbol, not the letter.
+ * Name of the shortcut typed, such as `Mod+Shift+W` or `Alt+KeyZ`. `Mod` is
+ * Command on Apple devices and Control elsewhere.
+ *
+ * Alt shortcuts are named after the physical key: on macOS, the character typed
+ * with Option held is a symbol. So are digits, which some layouts shift.
  */
-const useAltKeys = (bindings: Record<string, () => void>) => {
-  const bindingsRef = useRef(bindings);
-  useEffect(() => {
-    bindingsRef.current = bindings;
-  });
+const shortcutOf = (event: KeyboardEvent): string | null => {
+  const { altKey, code, ctrlKey, key, metaKey, shiftKey } = event;
+  const isMod = isApplePlatform ? metaKey : ctrlKey;
+  const hasOtherMod = isApplePlatform ? ctrlKey : metaKey;
+  if (hasOtherMod || isMod === altKey) return null;
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (!event.altKey || event.metaKey || event.ctrlKey) return;
+  const shift = shiftKey ? 'Shift+' : '';
+  if (altKey) return `Alt+${shift}${code}`;
 
-      const binding = bindingsRef.current[event.code];
-      if (!binding) return;
-
-      event.preventDefault();
-      binding();
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  const digit = /^Digit(\d)$/.exec(code)?.[1];
+  // `-` and `=` are on digit keys in some layouts, and keep their own name.
+  const name = digit && !/^[-=\\]$/.test(key) ? digit : key.toUpperCase();
+  return `Mod+${shift}${name}`;
 };
 
 export const useWorkspaceShortcuts = ({
@@ -60,32 +56,39 @@ export const useWorkspaceShortcuts = ({
     panels[(panels.indexOf(activePanel) + 1) % panels.length].focus();
   };
 
-  useHotkeys(
-    [
-      { callback: toggleSidebar, hotkey: 'Mod+B' },
-      { callback: () => setQuickOpen((isOpen) => !isOpen), hotkey: 'Mod+P' },
-      { callback: splitActivePanel, hotkey: 'Mod+\\' },
-      {
-        callback: () => setFontSizeDelta((delta) => delta + 2),
-        hotkey: 'Mod+=',
-      },
-      {
-        callback: () => setFontSizeDelta((delta) => Math.max(delta - 2, -6)),
-        hotkey: 'Mod+-',
-      },
-      { callback: () => setFontSizeDelta(0), hotkey: 'Mod+0' },
-      { callback: closeUnpinned, hotkey: 'Mod+Shift+W' },
-      { callback: reopenLastClosed, hotkey: 'Mod+Shift+T' },
-    ],
-    { preventDefault: true }
-  );
+  const shortcuts: Record<string, () => void> = {
+    'Alt+ArrowLeft': () => navigateHistory(-1),
+    'Alt+ArrowRight': () => navigateHistory(1),
+    'Alt+KeyE': focusNextTab,
+    'Alt+KeyT': reopenLastClosed,
+    'Alt+KeyW': () => apiRef.current?.activePanel?.api.close(),
+    'Alt+KeyZ': () => setWordWrap((isWrapped) => !isWrapped),
+    'Mod+-': () => setFontSizeDelta((delta) => Math.max(delta - 2, -6)),
+    'Mod+0': () => setFontSizeDelta(0),
+    'Mod+=': () => setFontSizeDelta((delta) => delta + 2),
+    'Mod+B': toggleSidebar,
+    'Mod+P': () => setQuickOpen((isOpen) => !isOpen),
+    'Mod+Shift+T': reopenLastClosed,
+    'Mod+Shift+W': closeUnpinned,
+    'Mod+\\': splitActivePanel,
+  };
 
-  useAltKeys({
-    ArrowLeft: () => navigateHistory(-1),
-    ArrowRight: () => navigateHistory(1),
-    KeyE: focusNextTab,
-    KeyT: reopenLastClosed,
-    KeyW: () => apiRef.current?.activePanel?.api.close(),
-    KeyZ: () => setWordWrap((isWrapped) => !isWrapped),
+  // The listener is added once, and reads the shortcuts of the last render.
+  const shortcutsRef = useRef(shortcuts);
+  useEffect(() => {
+    shortcutsRef.current = shortcuts;
   });
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const run = shortcutsRef.current[shortcutOf(event) ?? ''];
+      if (!run) return;
+
+      event.preventDefault();
+      run();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
 };

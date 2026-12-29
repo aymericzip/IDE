@@ -1,0 +1,75 @@
+/*
+ * Icon motions of `@intlayer/design-system` (`styles/icons.css`). An icon only
+ * moves when the action that holds it is hovered or focused with the keyboard.
+ */
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(a[href], button, label):not(:disabled):is(:hover, :focus-visible)
+      .icon {
+      &[data-motion='slide-right'] {
+        animation: icon-slide 0.5s ease-in-out;
+        --icon-x: 2.5px;
+      }
+      &[data-motion='slide-left'] {
+        animation: icon-slide 0.5s ease-in-out;
+        --icon-x: -2.5px;
+      }
+      &[data-motion='slide-down'] {
+        animation: icon-slide 0.5s ease-in-out;
+        --icon-y: 2.5px;
+      }
+      &[data-motion='spin'] {
+        animation: icon-spin 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      &[data-motion='quarter-turn'] {
+        animation: icon-quarter-turn 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
+      }
+      &[data-motion='swing'] {
+        transform-origin: 50% 10%;
+        animation: icon-swing 0.8s ease-in-out;
+      }
+      &[data-motion='hop'] {
+        animation: icon-hop 0.5s ease-in-out;
+      }
+      &[data-motion='stagger-lift'] path {
+        animation: icon-hop 0.5s ease-in-out;
+
+        &:nth-child(2) {
+          animation-delay: 60ms;
+        }
+      }
+    }
+  }
+}
+
+@keyframes icon-slide {
+  50% {
+    transform: translate(var(--icon-x, 0), var(--icon-y, 0));
+  }
+}
+@keyframes icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes icon-quarter-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+}
+@keyframes icon-swing {
+  25% {
+    transform: rotate(14deg);
+  }
+  55% {
+    transform: rotate(-10deg);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes icon-hop {
+  40% {
+    transform: translateY(-2px);
+  }
+}

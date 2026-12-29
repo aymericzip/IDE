@@ -6,6 +6,7 @@ import { handleOgRequest } from './server/og/ogHandler';
 import { handleRepoRequest, isRepoRequest } from './server/repo/repoHandler';
 import { renderRepoHtml } from './server/seo/renderSeoHead';
 import { getRepoMeta } from './server/seo/repoMeta';
+import { repoFromPathname } from './shared/repoPath';
 
 const DIST_DIR = join(import.meta.dir, 'dist');
 
@@ -39,8 +40,9 @@ const CONTENT_SECURITY_POLICY = [
   // The IDE is embedded by intlayer.org and intlayer.cn, which X-Frame-Options
   // cannot express.
   "frame-ancestors 'self' https://intlayer.org https://*.intlayer.org https://intlayer.cn https://*.intlayer.cn",
-  // Monaco is bundled (see `monaco-env.ts`), so no CDN origin and no AMD
-  // loader: scripts come from this origin and the one hashed inline block.
+  // Monaco is bundled (see `src/components/ide/editor/monaco.ts`), so no CDN
+  // origin and no AMD loader: scripts come from this origin and the one hashed
+  // inline block.
   //
   // `wasm-unsafe-eval` is for Shiki's Oniguruma engine, which compiles a WASM
   // module. It is the narrow grant — WebAssembly compilation only — where the
@@ -274,48 +276,6 @@ const INDEX_PATH = join(DIST_DIR, 'index.html');
  * missing `dist` as healthy.
  */
 const HEALTH_PATH = '/healthz';
-
-const OWNER_REPO = /^[\w.-]+\/[\w.-]+$/;
-const STATIC_SEGMENT =
-  /\.(js|mjs|cjs|css|map|json|ico|svg|png|jpe?g|gif|webp|woff2?|ttf|eot|html?)$/i;
-const RESERVED_PATH_ROOTS = new Set([
-  'assets',
-  '_vite',
-  'api',
-  'fonts',
-  'icons',
-  'healthz',
-]);
-
-const repoFromPathname = (pathname: string): string | null => {
-  const trimmed = pathname.replace(/\/+$/, '') || '/';
-  const parts = trimmed.split('/').filter(Boolean);
-
-  if (parts.length < 2) return null;
-
-  let owner: string;
-  let repo: string;
-  const firstPart = parts[0].toLowerCase();
-
-  if (
-    parts.length === 3 &&
-    (firstPart === 'github' || firstPart === 'github.com')
-  ) {
-    owner = parts[1];
-    repo = parts[2];
-  } else if (parts.length === 2) {
-    owner = parts[0];
-    repo = parts[1];
-  } else {
-    return null;
-  }
-
-  if (RESERVED_PATH_ROOTS.has(owner)) return null;
-  if (STATIC_SEGMENT.test(repo)) return null;
-
-  const candidate = `${owner}/${repo}`;
-  return OWNER_REPO.test(candidate) ? candidate : null;
-};
 
 serve({
   port: Number(process.env.PORT ?? 3000),

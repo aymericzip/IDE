@@ -1,15 +1,10 @@
-import { ChevronsDownUp, ChevronsUpDown, Copy, Download } from 'lucide-react';
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '../../../utils/cn';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
 import { Button } from '../../button';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from '../../context-menu';
+import { ContextMenu, ContextMenuItem } from '../../context-menu';
+import { ChevronsDownUp, ChevronsUpDown, Copy, Download } from '../../icons';
 import { ScrollFade } from '../../scroll-fade';
 import type { TreeNode } from '../types';
 import { FileIcon, FolderIcon } from './TreeIcons';
@@ -100,10 +95,8 @@ export const FileTree = memo(
       scrollToRow(index);
     };
 
-    const rowFromEvent = (event: MouseEvent): TreeRow | null => {
-      const element = (event.target as HTMLElement).closest<HTMLElement>(
-        '[data-row]'
-      );
+    const rowOf = (target: EventTarget | null): TreeRow | null => {
+      const element = (target as Element).closest<HTMLElement>('[data-row]');
       return element ? (rows[Number(element.dataset.row)] ?? null) : null;
     };
 
@@ -175,96 +168,97 @@ export const FileTree = memo(
             }
           />
         </div>
-        <ContextMenu>
-          <ContextMenuTrigger
-            className="min-h-0 flex-1"
-            onContextMenuCapture={(event) => setMenuRow(rowFromEvent(event))}
+        <ContextMenu
+          className="min-h-0 flex-1"
+          menu={
+            menuRow ? (
+              <>
+                <ContextMenuItem onClick={() => onDownload(menuRow)}>
+                  <Download /> Download
+                </ContextMenuItem>
+                <ContextMenuItem onClick={() => copyToClipboard(menuRow.path)}>
+                  <Copy /> Copy path
+                </ContextMenuItem>
+              </>
+            ) : null
+          }
+          onOpen={(target) => setMenuRow(rowOf(target))}
+        >
+          <ScrollFade
+            ref={scrollRef}
+            aria-activedescendant={
+              focusedIndex >= start && focusedIndex < end
+                ? rowIdOf(focusedIndex)
+                : undefined
+            }
+            aria-label="File tree"
+            className="group/tree h-full [scrollbar-width:thin] px-2 text-xs outline-none"
+            onClick={(event) => {
+              const row = rowOf(event.target);
+              if (row) activateRow(row);
+            }}
+            onDblClick={(event) => {
+              const row = rowOf(event.target);
+              if (row && !row.isFolder) onOpenFile(row.path, true);
+            }}
+            onKeyDown={handleKeyDown}
+            role="tree"
+            tabIndex={0}
           >
-            <ScrollFade
-              ref={scrollRef}
-              aria-activedescendant={
-                focusedIndex >= start && focusedIndex < end
-                  ? rowIdOf(focusedIndex)
-                  : undefined
-              }
-              aria-label="File tree"
-              className="group/tree h-full [scrollbar-width:thin] px-2 text-xs outline-none"
-              onClick={(event) => {
-                const row = rowFromEvent(event);
-                if (row) activateRow(row);
-              }}
-              onDblClick={(event) => {
-                const row = rowFromEvent(event);
-                if (row && !row.isFolder) onOpenFile(row.path, true);
-              }}
-              onKeyDown={handleKeyDown}
-              role="tree"
-              tabIndex={0}
+            <div
+              className="relative"
+              role="presentation"
+              style={{ height: rows.length * ROW_HEIGHT }}
             >
-              <div
-                className="relative"
-                role="presentation"
-                style={{ height: rows.length * ROW_HEIGHT }}
-              >
-                {rows.slice(start, end).map((row, offset) => {
-                  const index = start + offset;
-                  const isActive = row.path === activePath;
+              {rows.slice(start, end).map((row, offset) => {
+                const index = start + offset;
+                const isActive = row.path === activePath;
 
-                  return (
-                    <div
-                      aria-expanded={row.isFolder ? row.isOpen : undefined}
-                      aria-level={row.depth + 1}
-                      aria-selected={isActive}
-                      className={cn(
-                        'absolute inset-x-0 flex cursor-pointer items-center gap-2 rounded-lg pr-2 text-text/80 select-none hover:bg-text/5 hover:text-text',
-                        isActive &&
-                          'bg-text/10 font-medium text-text hover:bg-text/10',
-                        index === focusedIndex &&
-                          'group-focus-visible/tree:ring-1 group-focus-visible/tree:ring-ring group-focus-visible/tree:ring-inset'
-                      )}
-                      data-row={index}
-                      id={rowIdOf(index)}
-                      key={row.path}
-                      role="treeitem"
-                      style={{
-                        height: ROW_HEIGHT,
-                        paddingLeft: row.depth * INDENT + 8,
-                        top: index * ROW_HEIGHT,
-                      }}
-                      tabIndex={-1}
-                      title={row.path}
-                    >
-                      {Array.from({ length: row.depth }, (_, level) => (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-y-0 w-px bg-border"
-                          // oxlint-disable-next-line react/no-array-index-key -- the level is the identity
-                          key={level}
-                          style={{ left: level * INDENT + 16 }}
-                        />
-                      ))}
-                      {row.isFolder ? (
-                        <FolderIcon isOpen={row.isOpen} name={row.name} />
-                      ) : (
-                        <FileIcon name={row.name} />
-                      )}
-                      <span className="truncate">{row.name}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </ScrollFade>
-          </ContextMenuTrigger>
-          {menuRow ? (
-            <ContextMenuContent>
-              <ContextMenuItem onClick={() => onDownload(menuRow)}>
-                <Download /> Download
-              </ContextMenuItem>
-              <ContextMenuItem onClick={() => copyToClipboard(menuRow.path)}>
-                <Copy /> Copy path
-              </ContextMenuItem>
-            </ContextMenuContent>
-          ) : null}
+                return (
+                  <div
+                    aria-expanded={row.isFolder ? row.isOpen : undefined}
+                    aria-level={row.depth + 1}
+                    aria-selected={isActive}
+                    className={cn(
+                      'absolute inset-x-0 flex cursor-pointer items-center gap-2 rounded-lg pr-2 select-none',
+                      isActive
+                        ? 'bg-text/10 font-medium text-text'
+                        : 'text-text/80 hover:bg-text/5 hover:text-text',
+                      index === focusedIndex &&
+                        'group-focus-visible/tree:ring-1 group-focus-visible/tree:ring-ring group-focus-visible/tree:ring-inset'
+                    )}
+                    data-row={index}
+                    id={rowIdOf(index)}
+                    key={row.path}
+                    role="treeitem"
+                    style={{
+                      height: ROW_HEIGHT,
+                      paddingLeft: row.depth * INDENT + 8,
+                      top: index * ROW_HEIGHT,
+                    }}
+                    tabIndex={-1}
+                    title={row.path}
+                  >
+                    {Array.from({ length: row.depth }, (_, level) => (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 w-px bg-border"
+                        // oxlint-disable-next-line react/no-array-index-key -- the level is the identity
+                        key={level}
+                        style={{ left: level * INDENT + 16 }}
+                      />
+                    ))}
+                    {row.isFolder ? (
+                      <FolderIcon isOpen={row.isOpen} name={row.name} />
+                    ) : (
+                      <FileIcon name={row.name} />
+                    )}
+                    <span className="truncate">{row.name}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </ScrollFade>
         </ContextMenu>
       </div>
     );

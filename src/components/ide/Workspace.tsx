@@ -2,22 +2,16 @@ import 'dockview-react/dist/styles/dockview.css';
 import './workspace.css';
 import { DockviewReact } from 'dockview-react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Group,
-  Panel,
-  type PanelImperativeHandle,
-  Separator,
-} from 'react-resizable-panels';
-import { toast } from 'sonner';
+import { useCallback, useEffect } from 'react';
 import { fetchDownload, fetchFile } from '../../repo-api';
 import { replaceSearchParam } from '../../url-utils';
-import { cn } from '../../utils/cn';
-import { Toaster } from '../sonner';
+import { toast } from '../../utils/toast';
+import { Toaster } from '../toaster';
 import { activePathAtom, treeAtom } from './atoms';
 import { FilePanel } from './Panels/FilePanel';
 import { PanelMessage } from './Panels/PanelMessage';
 import { QuickOpenDialog } from './QuickOpenDialog';
+import { Sidebar } from './Sidebar';
 import { StatusBar } from './StatusBar';
 import { TabHeader } from './Tabs/TabHeader';
 import { FileTree } from './Tree/FileTree';
@@ -30,7 +24,7 @@ import { useWorkspaceShortcuts } from './useWorkspaceShortcuts';
 const downloadPath = async (repo: string, target: TreeRow): Promise<void> => {
   const download = await fetchDownload(repo, target).catch(() => null);
   if (!download) {
-    toast.error(`Could not download ${target.path}`);
+    toast(`Could not download ${target.path}`, 'error');
     return;
   }
 
@@ -46,31 +40,6 @@ const downloadPath = async (repo: string, target: TreeRow): Promise<void> => {
 const PANEL_COMPONENTS = { file: FilePanel };
 const TAB_COMPONENTS = { default: TabHeader };
 const EmptyWorkspace = () => <PanelMessage>Open a file</PanelMessage>;
-
-const SIDEBAR_WIDTH_STORAGE_KEY = 'ide:sidebar-size';
-const SIDEBAR_DEFAULT_WIDTH = 240;
-const SIDEBAR_MIN_WIDTH = 180;
-const SIDEBAR_MAX_WIDTH = 480;
-
-const readSidebarWidth = (): number => {
-  try {
-    const width = Number.parseFloat(
-      localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY) ?? ''
-    );
-    if (Number.isNaN(width)) return SIDEBAR_DEFAULT_WIDTH;
-    return Math.min(Math.max(width, SIDEBAR_MIN_WIDTH), SIDEBAR_MAX_WIDTH);
-  } catch {
-    return SIDEBAR_DEFAULT_WIDTH;
-  }
-};
-
-const storeSidebarWidth = (width: number): void => {
-  try {
-    localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(Math.round(width)));
-  } catch {
-    // Storage may be unavailable (private mode, blocked site data).
-  }
-};
 
 type WorkspaceProps = {
   initialFiles: string[];
@@ -106,69 +75,17 @@ export const Workspace = ({
 
   useEffect(() => setTree(tree), [setTree, tree]);
 
-  const sidebarRef = useRef<PanelImperativeHandle | null>(null);
-  const [initialWidth] = useState(readSidebarWidth);
-  /** Last open width: `expand()` alone would restore the minimum one. */
-  const sidebarWidthRef = useRef(initialWidth);
-  const [isInitiallyOpen] = useState(isSidebarOpen);
-
-  useEffect(() => {
-    const sidebar = sidebarRef.current;
-    if (!sidebar || sidebar.isCollapsed() !== isSidebarOpen) return;
-    if (isSidebarOpen) sidebar.resize(sidebarWidthRef.current);
-    else sidebar.collapse();
-  }, [isSidebarOpen]);
-
-  /**
-   * Only a drag or the arrow keys change the state from here. Sizes reported
-   * after `resize()` or `collapse()` can be a step late, and reopened it.
-   */
-  const handleLayoutChanged = (
-    _layout: unknown,
-    { isUserInteraction }: { isUserInteraction: boolean }
-  ) => {
-    const sidebar = sidebarRef.current;
-    if (!isUserInteraction || !sidebar) return;
-
-    const isOpen = !sidebar.isCollapsed();
-    if (isOpen) {
-      sidebarWidthRef.current = sidebar.getSize().inPixels;
-      storeSidebarWidth(sidebarWidthRef.current);
-    }
-    onSidebarOpenChange(isOpen);
-  };
-
   return (
-    <Group
-      className="min-h-0 flex-1"
-      onLayoutChanged={handleLayoutChanged}
-      orientation="horizontal"
-    >
-      <Panel
-        collapsedSize={0}
-        collapsible
-        defaultSize={isInitiallyOpen ? initialWidth : 0}
-        groupResizeBehavior="preserve-pixel-size"
-        id="sidebar"
-        inert={!isSidebarOpen}
-        maxSize={SIDEBAR_MAX_WIDTH}
-        minSize={SIDEBAR_MIN_WIDTH}
-        panelRef={sidebarRef}
-      >
+    <div className="flex min-h-0 flex-1">
+      <Sidebar isOpen={isSidebarOpen} onOpenChange={onSidebarOpenChange}>
         <FileTree
           activePath={activePath}
           onDownload={handleDownload}
           onOpenFile={openFile}
           tree={tree}
         />
-      </Panel>
-      <Separator
-        className={cn(
-          'w-px bg-border transition-colors outline-none hover:bg-text/40 focus-visible:bg-text/40 data-[separator=active]:bg-text/40',
-          !isSidebarOpen && 'hidden'
-        )}
-      />
-      <Panel className="flex h-full flex-col" id="main" minSize={120}>
+      </Sidebar>
+      <div className="flex min-w-0 flex-1 flex-col">
         <DockviewReact
           className="ide-dockview min-h-0 flex-1"
           components={PANEL_COMPONENTS}
@@ -177,9 +94,9 @@ export const Workspace = ({
           watermarkComponent={EmptyWorkspace}
         />
         <StatusBar />
-      </Panel>
+      </div>
       <QuickOpenDialog />
       <Toaster />
-    </Group>
+    </div>
   );
 };

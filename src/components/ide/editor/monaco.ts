@@ -11,7 +11,6 @@
  * resolve its imports.
  */
 
-import { shikiToMonaco, textmateThemeToMonacoTheme } from '@shikijs/monaco';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import editorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import 'monaco-editor/features/bracketMatching/register.js';
@@ -27,8 +26,9 @@ import 'monaco-editor/features/smartSelect/register.js';
 import 'monaco-editor/features/stickyScroll/register.js';
 import 'monaco-editor/features/wordHighlighter/register.js';
 import 'monaco-editor/features/wordOperations/register.js';
-import { createHighlighterCore, type ThemeRegistration } from 'shiki/core';
+import { createShikiPrimitiveAsync, type ThemeRegistration } from 'shiki/core';
 import { createOnigurumaEngine } from 'shiki/engine/oniguruma';
+import { INITIAL, type StateStack } from 'shiki/textmate';
 import githubDark from 'shiki/themes/github-dark.mjs';
 import githubLight from 'shiki/themes/github-light.mjs';
 import type { Theme } from '../../../providers';
@@ -124,78 +124,130 @@ const surfaceColors = (theme: Theme): Record<string, string> => {
   };
 };
 
-const highlighterPromise = createHighlighterCore({
+const THEMES: Record<Theme, ThemeRegistration> = {
+  light: withReadableColors(githubLight, 'light'),
+  dark: withReadableColors(githubDark, 'dark'),
+};
+
+// The colors of the code come from the color map, set along with the theme.
+for (const theme of ['light', 'dark'] as const) {
+  monaco.editor.defineTheme(THEME_IDS[theme], {
+    base: theme === 'light' ? 'vs' : 'vs-dark',
+    colors: { ...THEMES[theme].colors, ...surfaceColors(theme) },
+    inherit: false,
+    rules: [],
+  });
+}
+
+const highlighterPromise = createShikiPrimitiveAsync({
   // Oniguruma tokenizes 1.5-3x faster than the pure-JS engine, which matters
   // more here than its transfer size: the first paint of a file is bound by
   // main-thread time.
   engine: createOnigurumaEngine(import('shiki/wasm')),
-  themes: [
-    withReadableColors(githubLight, 'light'),
-    withReadableColors(githubDark, 'dark'),
-  ],
+  themes: Object.values(THEMES),
 });
 
-let currentTheme: Theme = 'dark';
+let currentTheme: Theme | undefined;
 
-export const setEditorTheme = (theme: Theme): void => {
+/** Themes Monaco and Shiki together, so their color ids always match. */
+export const setEditorTheme = async (theme: Theme): Promise<void> => {
+  if (theme === currentTheme) return;
   currentTheme = theme;
+
+  const highlighter = await highlighterPromise;
+  // Another theme may have been chosen in the meantime.
+  if (theme !== currentTheme) return;
+
+  const { colorMap } = highlighter.setTheme(THEME_IDS[theme]);
+  monaco.languages.setColorMap(colorMap);
   monaco.editor.setTheme(THEME_IDS[theme]);
 };
 
-const registeredLanguages = new Map<string, Promise<void>>();
+/** Longer lines, found in minified files, are left without colors. */
+const MAX_TOKENIZED_LINE_LENGTH = 20_000;
+const LINE_TIME_LIMIT_MS = 500;
+
+/** Bits of a token's metadata holding its language. */
+const LANGUAGE_ID_MASK = 0xff;
+/** Metadata of an uncolored token: the first color is the default one. */
+const PLAIN_TOKEN = 1 << 15;
+
+type Highlighter = Awaited<typeof highlighterPromise>;
+
+/**
+ * Hands the tokens of TextMate to Monaco as they are: both store the color, the
+ * font style and the kind of a token in the same bits. `@shikijs/monaco` turns
+ * each token into a scope name instead, which Monaco then has to match again.
+ */
+const createTokensProvider = (
+  highlighter: Highlighter,
+  id: string
+): monaco.languages.EncodedTokensProvider => {
+  const grammar = highlighter.getLanguage(id);
+  const languageId = monaco.languages.getEncodedLanguageId(id);
+
+  return {
+    getInitialState: () => INITIAL,
+    tokenizeEncoded: (line, state) => {
+      if (line.length > MAX_TOKENIZED_LINE_LENGTH) {
+        return {
+          endState: state,
+          tokens: new Uint32Array([0, PLAIN_TOKEN | languageId]),
+        };
+      }
+
+      const { ruleStack, tokens } = grammar.tokenizeLine2(
+        line,
+        state as StateStack,
+        LINE_TIME_LIMIT_MS
+      );
+      // Pairs of start offset and metadata. Shiki numbers languages its own way.
+      for (let index = 1; index < tokens.length; index += 2) {
+        tokens[index] = (tokens[index] & ~LANGUAGE_ID_MASK) | languageId;
+      }
+
+      return { endState: ruleStack, tokens };
+    },
+  };
+};
 
 const registerLanguage = async ({
   id,
   loadGrammar,
 }: Language): Promise<void> => {
+  if (!loadGrammar) return;
+
   const [highlighter, grammar] = await Promise.all([
     highlighterPromise,
-    loadGrammar?.().catch((error: unknown) => {
-      // Shown as plain text, and tried again with the next file.
-      registeredLanguages.delete(id);
-      console.error(`Failed to load the grammar of ${id}`, error);
-      return undefined;
-    }),
+    loadGrammar(),
   ]);
-  if (grammar) await highlighter.loadLanguage(grammar.default);
+  await highlighter.loadLanguage(grammar.default);
 
-  if (id !== 'plaintext') {
-    monaco.languages.register({ id });
-    monaco.languages.setLanguageConfiguration(id, {
-      brackets: [
-        ['{', '}'],
-        ['[', ']'],
-        ['(', ')'],
-      ],
-    });
-  }
-
-  // Restricted to the new language: passing Monaco's whole registry would reset
-  // the tokenizer of every language already on screen.
-  shikiToMonaco(highlighter, {
-    ...monaco,
-    languages: { ...monaco.languages, getLanguages: () => [{ id }] },
-  } as unknown as Parameters<typeof shikiToMonaco>[1]);
-
-  // `shikiToMonaco` defines the themes from the raw TextMate data and selects
-  // the first one, so the surfaces and the current theme are put back.
-  for (const theme of ['light', 'dark'] as const) {
-    const definition = textmateThemeToMonacoTheme(
-      highlighter.getTheme(THEME_IDS[theme])
-    ) as monaco.editor.IStandaloneThemeData;
-    Object.assign(definition.colors, surfaceColors(theme));
-    monaco.editor.defineTheme(THEME_IDS[theme], definition);
-  }
-  setEditorTheme(currentTheme);
+  monaco.languages.register({ id });
+  monaco.languages.setLanguageConfiguration(id, {
+    brackets: [
+      ['{', '}'],
+      ['[', ']'],
+      ['(', ')'],
+    ],
+  });
+  monaco.languages.setTokensProvider(id, createTokensProvider(highlighter, id));
 };
+
+const registeredLanguages = new Map<string, Promise<void>>();
 
 /** Loads the grammar of `language` once, and binds it to Monaco. */
 export const ensureLanguage = (language: Language): Promise<void> => {
-  const registered = registeredLanguages.get(language.id);
+  const { id } = language;
+  const registered = registeredLanguages.get(id);
   if (registered) return registered;
 
-  const registration = registerLanguage(language);
-  registeredLanguages.set(language.id, registration);
+  const registration = registerLanguage(language).catch((error: unknown) => {
+    // Shown as plain text, and tried again with the next file.
+    registeredLanguages.delete(id);
+    console.error(`Failed to load the grammar of ${id}`, error);
+  });
+  registeredLanguages.set(id, registration);
 
   return registration;
 };

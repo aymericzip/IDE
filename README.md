@@ -40,7 +40,11 @@ Frame `https://ide.intlayer.org/<owner>/<repo>` with these optional parameters:
 
 ## Design
 
-The IDE follows `@intlayer/design-system`: same color tokens (`src/main.css`), same code themes (`src/components/ide/editor/monaco.ts`), and a port of its `ScrollFade` (`src/components/scroll-fade.tsx`).
+The IDE follows `@intlayer/design-system`: same color tokens (`src/main.css`), same code themes (`src/components/ide/editor/monaco.ts`), and ports of its `ScrollFade` (`src/components/scroll-fade.tsx`) and of its icons (`src/components/icons`).
+
+Icons come from the free set of [Hugeicons](https://hugeicons.com), under the MIT license (`LICENSE-hugeicons.md`).
+
+Menus, dialogs, toasts and class names are in-house, on top of the native `<dialog>` and Popover APIs: check `src/components` before adding a UI library.
 
 ## Origin
 

@@ -1,4 +1,3 @@
-import { downloadZip } from 'client-zip';
 import type { TreeNode } from './components/ide/types';
 import { fileNameOf, imageMediaTypeOf } from './utils/files';
 
@@ -272,6 +271,8 @@ const fetchFolder = async (
   };
   await Promise.all(Array.from({ length: DOWNLOAD_CONCURRENCY }, downloadNext));
 
+  // Few visitors download a folder: the archiver is only loaded for them.
+  const { downloadZip } = await import('client-zip');
   return {
     blob: await downloadZip(entries).blob(),
     name: `${fileNameOf(path)}.zip`,

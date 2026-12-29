@@ -1,5 +1,4 @@
 import type { IDockviewPanelProps } from 'dockview-react';
-import type { ComponentType } from 'react';
 import { useEffect, useState } from 'react';
 import { imageMediaTypeOf, isBinaryPath } from '../../../utils/files';
 import { Loader } from '../../loader';
@@ -10,28 +9,16 @@ import {
   EDITOR_LINE_HEIGHT,
   EDITOR_PADDING_TOP,
 } from '../editor/editorMetrics';
-import { languageOf } from '../languages';
+import {
+  type CodeEditorComponent,
+  loadCodeEditor,
+} from '../editor/loadCodeEditor';
 import type { PanelParams } from '../types';
+import { useIsPanelActive } from '../useIsPanelActive';
 import { PanelMessage } from './PanelMessage';
 
 /** Lines beyond this cannot be on screen, and the preview is discarded anyway. */
 const PREVIEW_LINES = 100;
-
-type CodeEditorComponent = ComponentType<{
-  content: string;
-  isActive: boolean;
-  path: string;
-}>;
-
-/** Editor and grammar of `path`, fetched the first time a file needs them. */
-const loadCodeEditor = async (path: string): Promise<CodeEditorComponent> => {
-  const [{ CodeEditor }, { ensureLanguage }] = await Promise.all([
-    import('../editor/CodeEditor'),
-    import('../editor/monaco'),
-  ]);
-  await ensureLanguage(languageOf(path));
-  return CodeEditor;
-};
 
 /**
  * Monaco takes a moment to boot on a slow connection. Painting the raw text
@@ -90,15 +77,7 @@ export const FilePanel = ({
   api,
   params: { content, hasFailed, path },
 }: IDockviewPanelProps<PanelParams>) => {
-  const [isActive, setIsActive] = useState(api.isActive);
-
-  useEffect(() => {
-    setIsActive(api.isActive);
-    const subscription = api.onDidActiveChange((event) =>
-      setIsActive(event.isActive)
-    );
-    return () => subscription.dispose();
-  }, [api]);
+  const isActive = useIsPanelActive(api);
 
   const renderContent = () => {
     if (isBinaryPath(path)) {

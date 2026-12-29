@@ -1,5 +1,3 @@
-import { cn } from '../utils/cn';
-
 /** Number of squares on each side of the grid. */
 const GRID_SIZE = 4;
 
@@ -57,7 +55,7 @@ const WAVE_TIMING = {
  * Grid of squares crossed by a wave that makes them grow and light up, in the
  * current text color. Ported from the Intlayer design system.
  */
-export const Spinner = ({ className }: { className?: string }) => (
+export const Spinner = ({ className }: { className: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width={SPINNER_SIZE}
@@ -67,7 +65,7 @@ export const Spinner = ({ className }: { className?: string }) => (
     stroke="currentColor"
     strokeLinecap="square"
     aria-hidden="true"
-    className={cn('size-full', className)}
+    className={className}
   >
     {SPINNER_SQUARES.map(({ x, y, begin }) => (
       /* A dot with square caps: its stroke width is the side of the square */

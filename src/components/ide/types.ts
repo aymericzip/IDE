@@ -1,14 +1,3 @@
-export type IconManifest = {
-  file: string;
-  fileExtensions: Record<string, string>;
-  fileNames: Record<string, string>;
-  folder: string;
-  folderExpanded: string;
-  folderNames: Record<string, string>;
-  folderNamesExpanded: Record<string, string>;
-  languageIds: Record<string, string>;
-};
-
 /** A file, or a folder when `children` is set. `path` identifies the node. */
 export type TreeNode = {
   children?: TreeNode[];

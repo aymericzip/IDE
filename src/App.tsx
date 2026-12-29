@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { preloadCodeEditor } from './components/ide/editor/loadCodeEditor';
 import { Header } from './components/ide/Header';
 import type { TreeNode } from './components/ide/types';
 import { Loader } from './components/loader';
@@ -79,15 +80,18 @@ const IdeApp = () => {
 
     // Fetched along with the tree rather than after it; the workspace then
     // reads both from the cache.
+    const [firstFile] = initialFiles;
     void loadWorkspace();
-    if (initialFiles[0])
-      void fetchFile(repo, initialFiles[0]).catch(() => null);
+    if (firstFile) void fetchFile(repo, firstFile).catch(() => null);
 
     fetchTree(repo)
       .then((tree) => {
         if (!isAlive) return;
         if (tree.length > 0) {
           setEntry({ repo, tree });
+          // Not sooner: the editor is by far the largest download, and would
+          // delay the tree and the text of the file.
+          preloadCodeEditor(firstFile);
           return;
         }
         setError({

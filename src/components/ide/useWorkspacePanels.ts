@@ -1,8 +1,8 @@
 import type { DockviewApi, DockviewReadyEvent } from 'dockview-react';
 import { useSetAtom, useStore } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
+import { attachScrollFade } from '../../utils/attachScrollFade';
 import { fileNameOf, isBinaryPath } from '../../utils/files';
-import { attachScrollFade } from '../scroll-fade';
 import {
   activePathAtom,
   openFileAtom,
